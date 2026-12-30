@@ -8,6 +8,8 @@ import {Employers} from './InfiniteSlider'
 import {modules,faq} from './content'
 import {ArrowUpRight,ArrowDown,ArrowUp,ArrowRight,ArrowLeft,Phone,Mail,MapPin,Clock,MessageCircle,ExternalLink,X,Play,Pause,Plus} from 'lucide-react'
 const site=window.alevado
+const labels={...{"consulting":"Implementation|Services","training":"Your Training|Journey","entry":"Who Can Join?","outcomes":"Training Outcomes","questions":"Common|Questions","employers":"Where our students work","trained":"Students trained online and in person","placed":"Students placed","finder":"Find a module","explore":"Explore SAP modules","menuModules":"Modules","menuConsulting":"Consulting","menuTraining":"Training","menuOutcomes":"Placements","menuQuestions":"FAQ","menuContact":"Contact us","menuHome":"Home"},...site.labels}
+const poster=id=>still(site.films?.[id]||id)
 const number=value=>value.replace(/[^+0-9]/g,'')
 const tel='tel:'+number(site.phone)
 const textLink=site.phone?site.phone:site.email
@@ -26,7 +28,7 @@ function BrandReveal(){
  </div>
 }
 function Photo({i}){
- return <div className="panorama" aria-hidden="true"><img src={still(modules[i][0].toLowerCase())} alt=""/><div className="wash"/></div>
+ return <div className="panorama" aria-hidden="true"><img src={poster(modules[i][0].toLowerCase())} alt=""/><div className="wash"/></div>
 }
 // A local vector drawing covers the brief interval before either media asset arrives.
 function Blueprint({id}){
@@ -45,7 +47,7 @@ function Blueprint({id}){
 function Film({id="hero"}){
  const hero=id==="hero"
  return <div className="panorama cinema" aria-hidden="true">
- <div className="footage"><Blueprint id={id}/><img src={still(id)} alt="" loading={hero?'eager':'lazy'} fetchPriority={hero?'high':'auto'} decoding="async"/><video muted playsInline loop preload="none" disablePictureInPicture/></div>
+ <div className="footage"><Blueprint id={id}/><img src={poster(id)} alt="" loading={hero?'eager':'lazy'} fetchPriority={hero?'high':'auto'} decoding="async"/><video muted playsInline loop preload="none" disablePictureInPicture/></div>
  <div className="wash"/></div>
 }
 function Mark(){
@@ -85,7 +87,7 @@ function enquiryForm(business,code){
  <label className="wide"><input name="consent" type="checkbox" required/> I agree that Alevado may contact me about this enquiry.</label><button type="submit" className="filled wide">{live?'Send enquiry':'Check details'} <ArrowRight/></button><output className="wide" role="status"/></form>
 }
 function enquire(b,code){modal(b?site.project:site.course,enquiryForm(b,code))}
-const nav=[['Modules','mm'],['Consulting','consulting'],['Training','training'],['Placements','outcomes'],['FAQ','questions']]
+const nav=[[labels.menuModules,'mm'],[labels.menuConsulting,'consulting'],[labels.menuTraining,'training'],[labels.menuOutcomes,'outcomes'],[labels.menuQuestions,'questions']]
 function Links(){return nav.filter(([,id])=>!site.hidden.includes(id)).map(([name,id])=><a key={id} onClick={close} href={'#'+id}>{name}</a>)}
 function jump(i,k){
  const section=all('.chapter')[i+1]
@@ -123,7 +125,7 @@ function Journey({business}){
  const steps=business?services:lessons,id=business?'consulting':'training'
  const symbols=business?[Map,Settings2,ClipboardCheck,Rocket]:[BookOpen,Monitor,MessagesSquare,FolderCheck]
  return <section className={'journey feature '+(business?'wine':'light')} id={id}>
- <div className="rail"><div className="side"><h2><Mark/>{title(business?'Implementation|Services':'Your Training|Journey')}</h2>
+ <div className="rail"><div className="side"><h2><Mark/>{title(business?labels.consulting:labels.training)}</h2>
  <button className="textbtn" onClick={()=>enquire(business)}>{business?site.project:site.course}<ArrowUpRight/></button>
  <div className="stages" role="group" aria-label={business?'Implementation steps':'Training steps'}>{steps.map(([label],j)=>{
  const Icon=symbols[j]
@@ -154,19 +156,20 @@ function findModule(){
 }
 function After(){
  const sections={consulting:<Journey business/>,training:<Journey business={false}/>,contact:<Contact/>,
- entry:<section id="entry" className="entry feature"><div className="aside"><h2><Mark/>{title('Who Can Join?')}</h2>
- <button className="finder-link" onClick={findModule}>Find a module <ArrowUpRight/></button></div>
+ entry:<section id="entry" className="entry feature"><div className="aside"><h2><Mark/>{title(labels.entry)}</h2>
+ <button className="finder-link" onClick={findModule}>{labels.finder} <ArrowUpRight/></button></div>
  <div>{site.audience.map((s,j)=><button key={s} className="audience" onClick={()=>enquire(false)}><span>{s}</span><ArrowUpRight/></button>)}</div>
  </section>,
- outcomes:<section className="results feature" id="outcomes"><h2><Mark/>{title('Training Outcomes')}</h2>
- <div className="numbers"><div><b data-total={site.trained}>{site.trained}</b>Students trained online and in person</div><div><b data-total={site.placed}>{site.placed}</b>Students placed</div></div>
- <p>Where our students work</p>
+ outcomes:<section className="results feature" id="outcomes"><h2><Mark/>{title(labels.outcomes)}</h2>
+ <div className="numbers"><div><b data-total={site.trained}>{site.trained}</b>{labels.trained}</div><div><b data-total={site.placed}>{site.placed}</b>{labels.placed}</div></div>
+ <p>{labels.employers}</p>
  <Employers/>
  </section>,
- questions:<section className="questions feature" id="questions"><h2><Mark/>{title('Common|Questions')}</h2>
+ questions:<section className="questions feature" id="questions"><h2><Mark/>{title(labels.questions)}</h2>
  <div>{faq.map(([a,b])=><details key={a}><summary>{a}<Plus/></summary><p>{b}</p></details>)}</div>
  </section>
  }
+ for(const x of site.custom||[])sections[x.id]=<section className="entry feature" id={x.id}><div className="aside"><h2><Mark/>{title(x.title)}</h2></div><div style={{whiteSpace:'pre-line',overflowWrap:'anywhere'}}><p>{x.body}</p><Paths/></div></section>
  return <>{site.sections.filter(id=>!site.hidden.includes(id)).map(id=><React.Fragment key={id}>{sections[id]}</React.Fragment>)}
  <footer><Logo/><small>{site.footer}</small><button id="motion-toggle" onClick={toggle}>Pause motion</button><a href="#home" aria-label="Back to top"><ArrowUp/></a></footer>
  </>
@@ -174,12 +177,12 @@ function After(){
 function App(){
  return <>
  <BrandReveal/>
- <Dock {...{Logo,Links,modal,close,state}}/>
+ <Dock {...{Logo,Links,modal,close,state,labels}}/>
  <main><div id="factory">
  <section className="chapter opening" id="home"><div className="strip"><div className="screen">
  <Film/>
  <div className="intro"><h1>{title(site.heading)}</h1><p>{site.description}</p><Paths/></div>
- <div className="directory"><a href="#mm">Explore SAP modules <ArrowDown/></a><div>{modules.map(m=><a key={m[0]} href={'#'+m[0].toLowerCase()}>{m[0]}</a>)}</div></div>
+ <div className="directory"><a href="#mm">{labels.explore} <ArrowDown/></a><div>{modules.map(m=><a key={m[0]} href={'#'+m[0].toLowerCase()}>{m[0]}</a>)}</div></div>
  </div></div></section>
  {modules.map((m,i)=><Chapter key={m[0]} m={m} i={i}/>)}
  </div><After/></main>

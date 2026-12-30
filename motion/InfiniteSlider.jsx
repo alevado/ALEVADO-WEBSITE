@@ -63,8 +63,11 @@ const logos=[
  ['Deloitte','companies/deloitteDark.svg']
 ]
 export function Employers(){
+ const employers=window.alevado.employers||[...logos.map(([name])=>name),'i-NOVATE Group']
  return <InfiniteSlider gap={72} duration={31} durationOnHover={94}>
- {logos.map(([name,src],i)=><span key={name} className={'brand logo'+i}><img src={src} alt={name} title={name} decoding="async" loading="lazy"/></span>)}
- <span className="brand">i-NOVATE Group</span>
+ {employers.map((name,key)=>{
+ const i=logos.findIndex(([title])=>title.toLowerCase()===name.toLowerCase())
+ return i<0?<span key={key} className="brand">{name}</span>:<span key={key} className={'brand logo'+i}><img src={logos[i][1]} alt={name} title={name} decoding="async" loading="lazy"/></span>
+ })}
  </InfiniteSlider>
 }

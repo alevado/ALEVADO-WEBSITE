@@ -32,8 +32,25 @@ function validate(input){
  if(!Array.isArray(rows)||rows.length<min||rows.length>max)fail('Check '+key+'.')
  return rows
  }
- out.sections=list('sections',6,6);out.hidden=list('hidden',0,5)
- if(new Set(out.sections).size!==6||[...out.sections,...out.hidden].some(s=>!sections.includes(s))||out.hidden.includes('contact'))fail('Keep the contact section available and each section listed once.')
+ out.employers=input.employers===undefined?["Renault Nissan Technology & Business Centre India","HTC Global Services","Tata Consultancy Services","Robert Bosch","HP","Accenture","Infosys","Deloitte","i-NOVATE Group"]:list('employers',1,30).map(v=>text(v,90,'employer'))
+ out.labels={}
+ for(const [key,fallback] of Object.entries({"consulting":"Implementation|Services","training":"Your Training|Journey","entry":"Who Can Join?","outcomes":"Training Outcomes","questions":"Common|Questions","employers":"Where our students work","trained":"Students trained online and in person","placed":"Students placed","finder":"Find a module","explore":"Explore SAP modules","menuModules":"Modules","menuConsulting":"Consulting","menuTraining":"Training","menuOutcomes":"Placements","menuQuestions":"FAQ","menuContact":"Contact us","menuHome":"Home"}))out.labels[key]=text(input.labels?.[key]??fallback,key.startsWith("menu")?14:60,key)
+ const files=['hero',...codes.map(c=>c.toLowerCase())]
+ out.films={}
+ for(const slot of files){
+ const file=input.films?.[slot]??slot
+ if(!files.includes(file))fail('Select a video from the media library.')
+ out.films[slot]=file
+ }
+ if(input.custom!=null&&(!Array.isArray(input.custom)||input.custom.length>12))fail('Up to 12 additional sections are supported.')
+ out.custom=(input.custom??[]).map(x=>{
+ const id=text(x.id,44,'section ID')
+ if(!/^extra-[a-z0-9-]+$/.test(id))fail('Invalid section ID.')
+ return {id,title:text(x.title,60,'section title'),body:text(x.body,1200,'section text')}
+ })
+ const all=[...sections,...out.custom.map(x=>x.id)]
+ out.sections=list('sections',all.length,all.length);out.hidden=list('hidden',0,all.length-1)
+ if(new Set(out.sections).size!==all.length||[...out.sections,...out.hidden].some(s=>!all.includes(s))||out.hidden.includes('contact'))fail('Keep the contact section available and each section listed once.')
  for(const key of ['faq','services','lessons'])out[key]=list(key,1,30).map(row=>[text(row[0],120,key),text(row[1],600,key)])
  out.audience=list('audience',1,20).map(v=>text(v,150,'audience'))
  out.modules=list('modules',8,8).map((row,i)=>{

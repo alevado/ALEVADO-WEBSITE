@@ -36,4 +36,6 @@ looks/fonts/*
 !looks/fonts/*.woff2
 !looks/fonts/*-LICENSE.txt
 .codex/
+firebase-emulated/
+firebase.emulator.json
 

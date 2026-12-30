@@ -1,3 +1,4 @@
+import {validate} from '../../editor/validate.cjs'
 import {db} from './base'
 import {doc,writeBatch,Bytes,serverTimestamp,onSnapshot} from 'firebase/firestore'
 const live={submit}
@@ -16,7 +17,8 @@ if(draft)start(JSON.parse(sessionStorage.getItem('site-preview')||'null'))
 else{
  setTimeout(()=>start(),1800)
  onSnapshot(doc(db,'site/published'),snap=>{
-  const site=snap.exists()?JSON.parse(snap.data().json):window.alevado
+  let site=window.alevado
+  try{if(snap.exists())site=validate(JSON.parse(snap.data().json))}catch{return start()}
   if(!started)start(site)
   else{Object.assign(window.alevado,{theme:site.theme,day:site.day});live.theme?.(site)}
  },()=>start())

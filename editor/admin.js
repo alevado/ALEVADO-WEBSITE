@@ -3,7 +3,7 @@ const app=document.querySelector('#app'),modal=document.querySelector('dialog'),
 let session='',store,draft,page='Contact details',dirty=false,timer,lock=false,revision=0
 const names={consulting:'Consulting',training:'Training',entry:'Who can join',outcomes:'Training outcomes',questions:'Common questions',contact:'Contact details'}
 const office=window.alevadoOffice
-const headings=[...(office?['Enquiries']:[]),'Contact details','Homepage','Modules','Consulting','Training','Eligibility','Placements','FAQs','Appearance','Sections','History']
+const headings=['Contact details','Homepage','Labels','Media','Modules','Consulting','Training','Eligibility','Placements','FAQs','Appearance','Sections','History']
 function node(tag,props={},...kids){
  const el=Object.assign(document.createElement(tag),props)
  for(const child of kids)if(child!=null)el.append(child)
@@ -61,7 +61,7 @@ function auth(setup,qr){
 }
 function update(){
  dirty=true;revision++
- document.querySelector('#status').textContent='Unsaved changes'
+ const status=document.querySelector('#status');if(status)status.textContent='Unsaved changes'
 }
 function field(label,target,key,limit,kind='text',wide=false){
  const input=node(kind==='area'?'textarea':'input')
@@ -82,14 +82,14 @@ async function submit(action){
  lock=true
  const rev=revision
  try{
- const result=await api(action,{content:draft,version:store.version})
+ const result=await api(action,{content:draft,version:store.version,revision:store.revision})
  if(action==='preview'){
  modal.className='preview'
  panel.replaceChildren(div('row',node('strong',{},'Draft preview'),button('Close',()=>modal.close())),node('iframe',{title:'Site preview',src:result.url}))
  modal.showModal()
  }else{
  if(action==='publish')store=result
- else store.draft=structuredClone(draft)
+ else {store.draft=structuredClone(draft);if(result.revision)store.revision=result.revision}
  if(rev===revision){
  dirty=false
  if(action==='publish')draft=structuredClone(store.live)
@@ -104,11 +104,11 @@ function list(container,key,labels,limits){
  rows.forEach((row,i)=>{
  const block=node('article',{className:'fields'})
  block.append(div('row',node('strong',{},'Item '+(i+1)),...moves(rows,i),rows.length>1?button('Remove',()=>{rows.splice(i,1);update();render()}):null))
- if(key==='audience')block.append(field('Audience',rows,i,150,'text',true))
+ if(key==='audience'||key==='employers')block.append(field(labels[0],rows,i,limits[0],'text',true))
  else labels.forEach((label,j)=>block.append(field(label,row,j,limits[j],j?'area':'text',true)))
  container.append(block)
  })
- if(rows.length<(key==='audience'?20:30))container.append(div('row',button('Add item',()=>{rows.push(key==='audience'?'':['','']);update();render();document.querySelector('.fields article:last-of-type input').focus()})))
+ if(rows.length<(key==='audience'?20:30))container.append(div('row',button('Add item',()=>{rows.push(['audience','employers'].includes(key)?'':['','']);update();render();document.querySelector('.fields article:last-of-type input').focus()})))
 }
 function moves(rows,i){
  return [-1,1].map(d=>{
@@ -117,7 +117,7 @@ function moves(rows,i){
  })
 }
 function render(){
- office?.detach()
+ if(office&&!office.target)return
  const nav=node('nav')
  headings.forEach(label=>nav.append(button(label,()=>{page=label;render();scrollTo(0,0)},label===page?'active':'')))
  const rail=div('rail',logo(),nav,node('footer',{},node('a',{href:'/',target:'_blank',rel:'noopener'},'Open website ↗'),button('Sign out',()=>{
@@ -127,8 +127,8 @@ function render(){
  const tools=div('tools',button('Preview',()=>submit('preview')),button('Save draft',()=>submit('draft')),button('Publish',()=>ask(office?'Publish to the website?':'Publish locally?',office?'This updates the live site and keeps a copy in History.':'This updates the website files on this computer and keeps a copy of the previous version in History.',()=>submit('publish'),'Publish now'),'primary'))
  const fields=div('sheet fields'),desc=node('p')
  const work=div('work',div('bar',node('small',{id:'status'},dirty?'Unsaved changes':store.draft?'Draft saved':office?'Published':'Published locally'),tools),node('h1',{},page),desc,fields)
- app.replaceChildren(div('layout',rail,work))
- if(page==='Enquiries'){office.inbox(work);return}
+ if(office)office.target.replaceChildren(work)
+ else app.replaceChildren(div('layout',rail,work))
  const add=(...defs)=>defs.forEach(([label,key,n,type,wide])=>fields.append(field(label,draft,key,n,type,wide)))
  desc.textContent='Preview changes, then publish when ready.'
  switch(page){
@@ -137,6 +137,26 @@ function render(){
  add(['Phone including country code','phone',28,'tel'],['Contact email','email',150,'email'],['LinkedIn page','linkedin',280,'url'],['WhatsApp with country code','whatsapp',28,'tel'],['Address','address',300,'area',true],['Map link','map',500,'url',true],['Office hours','hours',140],['Contact heading','contact',44]);break
  case 'Homepage':
  add(['Company name','name',70],['Headline · use | for a line break','heading',48],['Introduction','description',145,'area',true],['Course button','course',17],['Project button','project',20],['Footer','footer',400,'area',true]);break
+ case 'Labels':{
+ const base={"consulting":"Implementation|Services","training":"Your Training|Journey","entry":"Who Can Join?","outcomes":"Training Outcomes","questions":"Common|Questions","employers":"Where our students work","trained":"Students trained online and in person","placed":"Students placed","finder":"Find a module","explore":"Explore SAP modules","menuModules":"Modules","menuConsulting":"Consulting","menuTraining":"Training","menuOutcomes":"Placements","menuQuestions":"FAQ","menuContact":"Contact us","menuHome":"Home"}
+ draft.labels={...base,...draft.labels}
+ desc.textContent='Update section headings and captions. Use | to split a heading across lines.'
+ for(const [key,value] of Object.entries(base))fields.append(field((key.startsWith('menu')?'Navigation · ':'')+value.replace('|',' '),draft.labels,key,key.startsWith('menu')?14:60))
+ break}
+ case 'Media':{
+ const slots=['hero',...draft.modules.map(row=>row[0].toLowerCase())]
+ draft.films??={}
+ desc.textContent='Choose the video for each section. The matching cover image will appear while the film loads.'
+ for(const slot of slots){
+ const select=node('select'),image=node('img',{alt:''})
+ image.style.cssText='width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px'
+ for(const id of slots)select.append(node('option',{value:id},id==='hero'?'Homepage':'SAP '+id.toUpperCase()))
+ select.value=draft.films[slot]||slot
+ const cover=()=>{image.src='/loops/'+select.value+'-0.webp'}
+ cover();select.onchange=()=>{draft.films[slot]=select.value;cover();update()}
+ fields.append(node('label',{},slot==='hero'?'Homepage':'SAP '+slot.toUpperCase(),image,select))
+ }
+ break}
  case 'Modules':
  desc.textContent='Edit each module’s description, four process steps and details. The video plays independently of the steps.'
  draft.modules.forEach(row=>{
@@ -155,7 +175,10 @@ function render(){
  });break
  case 'Consulting':case 'Training':case 'FAQs':case 'Eligibility':
  list(fields,({Consulting:'services',Training:'lessons',FAQs:'faq',Eligibility:'audience'})[page],page==='FAQs'?['Question','Answer']:['Title','Description'],[120,600]);break
- case 'Placements':add(['Students trained','trained',0,'number'],['Students placed','placed',0,'number']);break
+ case 'Placements':add(['Students trained','trained',0,'number'],['Students placed','placed',0,'number'])
+ draft.employers??=["Renault Nissan Technology & Business Centre India","HTC Global Services","Tata Consultancy Services","Robert Bosch","HP","Accenture","Infosys","Deloitte","i-NOVATE Group"]
+ desc.textContent='Reorder or add employers. Recognised company names display their logo. Other names appear as text.'
+ list(fields,'employers',['Employer'],[90]);break
  case 'Appearance':{
  const select=node('select')
  ;['Azure','Viridian','Graphite','Slate'].forEach(name=>select.append(node('option',{},name)))
@@ -164,23 +187,39 @@ function render(){
  desc.textContent='Publish to apply this palette and mode to all visitors. Open pages on this server update automatically.';break}
  case 'Sections':
  desc.textContent='Arrange the sections after the module tour. Hidden sections stay available to edit.'
+ draft.custom??=[]
+ if(draft.custom.length<12)fields.append(div('row',button('Add section',()=>{
+ const id='extra-'+crypto.randomUUID()
+ draft.custom.push({id,title:'New section',body:''})
+ draft.sections.splice(Math.max(0,draft.sections.indexOf('contact')),0,id)
+ update();render();Array.from(document.querySelectorAll('.work textarea')).at(-1)?.scrollIntoView({block:'center'})
+ })))
  draft.sections.forEach((id,i)=>{
+ const extra=draft.custom.find(x=>x.id===id)
  const check=node('input',{type:'checkbox',checked:!draft.hidden.includes(id),disabled:id==='contact'})
  check.onchange=()=>{draft.hidden=check.checked?draft.hidden.filter(x=>x!==id):[...draft.hidden,id];update()}
- fields.append(div('row',node('strong',{},names[id]),node('label',{className:'check'},'Visible',check),...moves(draft.sections,i)))
+ fields.append(div('row',node('strong',{},names[id]||extra?.title),node('label',{className:'check'},'Visible',check),...moves(draft.sections,i)))
+ if(extra)fields.append(field('Section title',extra,'title',60,'text',true),field('Section text',extra,'body',1200,'area',true),div('row',button('Remove section',()=>ask('Remove section?',extra.title,()=>{
+ draft.custom=draft.custom.filter(x=>x.id!==id)
+ draft.sections.splice(i,1);draft.hidden=draft.hidden.filter(x=>x!==id)
+ update();render()
+ },'Remove'))))
  });break
  case 'History':
  desc.textContent='Restore an earlier version into the editor. Publish to make it the current version.'
- ;[{content:store.live},...store.history].forEach(({time,content})=>fields.append(div('row',node('strong',{},time?new Date(time).toLocaleString():'Current website'),button('Restore',()=>ask('Restore this version?','This replaces changes in the editor only.',()=>{draft=structuredClone(content);update();page=headings[0];render()},'Restore')))))
+ ;[{content:store.live},...store.history].forEach(({time,content})=>fields.append(div('row',node('strong',{},time?new Date(time).toLocaleString():'Current website'),button('Restore',()=>ask('Restore this version?','This replaces changes in the editor only.',()=>{draft=structuredClone(content);update();if(!office)page=headings[0];render();toast('Restored to the draft. Preview or publish to apply.')},'Restore')))))
  }
 }
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
-document.addEventListener('keydown',e=>{if(session&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();submit('draft')}})
+document.addEventListener('keydown',e=>{if(session&&(!office||office.target)&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();submit('draft')}})
 if(office)office.start(async()=>{
- session='authenticated'
+ session='authenticated';dirty=false
  store=await api('data')
  draft=structuredClone(store.draft||store.live)
- page='Enquiries'
- render()
+ office.mount({headings,select(target,name){
+  office.target=target
+  page=name
+  if(target)render()
+ },leave(){if(!dirty||confirm('Discard unsaved changes and sign out?')){dirty=false;session='';draft=null;store=null;office.target=null;api('logout')}},pending:()=>dirty})
 })
 else api('state').then(data=>auth(data.setup)).catch(err=>toast(err.message))

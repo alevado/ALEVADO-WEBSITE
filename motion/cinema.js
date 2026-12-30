@@ -11,7 +11,7 @@ export function cinema(pages,state,paint){
  const dialog=document.querySelector('dialog')
  const visible=()=>!document.hidden&&!dialog.open
  const players=pages.map((page,i)=>{
-  const {photo,el}=page,id=i?el.id:'hero'
+  const {photo,el}=page,slot=i?el.id:'hero',id=window.alevado.films?.[slot]||slot
   const video=photo.querySelector('video'),image=photo.querySelector('img')
   const button=el.querySelector('.film-toggle')
   photo.style.setProperty('--focus',cues[id].focus+'%')

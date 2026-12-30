@@ -1,6 +1,7 @@
+import {mountStudio} from './studio.jsx'
 import {app,db} from './base'
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,browserSessionPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth'
-import {doc,collection,getDocFromServer,onSnapshot,query,orderBy,serverTimestamp,runTransaction,writeBatch} from 'firebase/firestore'
+import {doc,getDocFromServer,serverTimestamp,runTransaction} from 'firebase/firestore'
 import {validate} from '../../editor/validate.cjs'
 const auth=getAuth(app)
 if(__EMULATOR__)connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true})
@@ -15,8 +16,8 @@ function btn(label,fn,cls=''){
  const b=el('button',label,cls);b.type='button';b.onclick=fn;return b
 }
 function login(){
- detach()
- sheet.close();panel.replaceChildren()
+ detach();detach=()=>{}
+ sheet.close();panel.replaceChildren();document.body.classList.remove('studio-active')
  sessionStorage.removeItem('site-preview')
  const wrap=el('div','','auth'),box=el('div'),card=el('section','','sheet signin')
  const info=el('p',message||'Use your authorised Google account to open the private workspace.')
@@ -29,7 +30,7 @@ function login(){
   }catch(e){info.textContent=e.code==='auth/popup-closed-by-user'?'Sign-in cancelled.':'Google sign-in is unavailable. Allow pop-ups and try again.'}
   finally{enter.disabled=false}
  },'primary')
- card.append(el('h2','Administrator sign-in'),info,enter)
+ card.append(el('small','ALEVADO   /   WORKSPACE'),el('h2','Administrator sign-in'),info,enter)
  box.append(el('div','','logo'),card);wrap.append(box);root.replaceChildren(wrap)
 }
 async function start(ready){
@@ -50,7 +51,7 @@ async function start(ready){
 function unpack(publicSnap,privateSnap){
  const {version=0,json}=publicSnap.data()||{}
  const state=privateSnap.data()||{}
- return {live:json?JSON.parse(json):window.alevado,version,draft:state.draft?JSON.parse(state.draft):null,history:JSON.parse(state.history||'[]')}
+ return {live:validate(json?JSON.parse(json):window.alevado),version,revision:state.revision||0,draft:state.draft?validate(JSON.parse(state.draft)):null,history:JSON.parse(state.history||'[]')}
 }
 async function api(action,body){
  if(action==='logout'){message='';return signOut(auth)}
@@ -64,12 +65,14 @@ async function api(action,body){
  return runTransaction(db,async tx=>{
   const state=unpack(await tx.get(published),await tx.get(privateSite))
   if(state.version!==body.version)throw Error('The website has changed. Reload before publishing.')
-  if(action==='draft'){tx.set(privateSite,{draft:json},{merge:true});return {}}
+  if(state.revision!==(body.revision||0))throw Error('Another administrator saved changes. Reload before editing.')
+  const revision=state.revision+1
+  if(action==='draft'){tx.set(privateSite,{draft:json,revision},{merge:true});return {revision}}
   const history=[{time:new Date().toISOString(),content:state.live},...state.history].slice(0,8)
   while(new Blob([JSON.stringify(history)]).size>700000)history.pop()
-  tx.set(privateSite,{history:JSON.stringify(history),draft:null})
+  tx.set(privateSite,{history:JSON.stringify(history),draft:null,revision})
   tx.set(published,{json,version:state.version+1})
-  return {live:content,version:state.version+1,draft:null,history}
+  return {live:content,revision,version:state.version+1,draft:null,history}
  })
 }
 const stages={course:['New','Contacted','Counselling','Enrolled','Completed','On hold','Closed'],project:['New','Contacted','Discovery','Proposal','Won','Lost','On hold','Closed']}
@@ -130,49 +133,21 @@ function detail(item){
  },'primary')
  const remove=btn('Delete enquiry',async()=>{
   if(!confirm('Permanently delete this enquiry and its attachment?'))return
-  try{const batch=writeBatch(db);batch.delete(ref);if(item.brief)batch.delete(brief);await batch.commit();sheet.close()}
+  try{await runTransaction(db,async tx=>{
+    const current=(await tx.get(ref)).data()
+    if(!current||current.updatedAt?.toMillis()!==item.updatedAt?.toMillis())throw Error('changed')
+    tx.delete(ref);if(current.brief)tx.delete(brief)
+   });sheet.close()}
   catch{notify.textContent='Could not delete the enquiry.'}
  },'remove')
  const actions=el('div','','row');actions.append(save,remove)
  panel.append(controls,notify,actions)
  sheet.showModal();sheet.scrollTop=0
 }
-function inbox(work){
- const live=el('span','Connecting…','live'),top=el('div','','bar')
- top.append(live,el('small',auth.currentUser.email))
- const counts=el('div','','counts'),tools=el('div','','filters'),list=el('div','','sheet leads')
- const search=el('input');search.placeholder='Search names, companies, modules or references';search.type='search'
- const kind=options(['All enquiries','Course','Project']),stage=options(['All stages',...new Set(Object.values(stages).flat())])
- kind.setAttribute('aria-label','Enquiry type');stage.setAttribute('aria-label','Stage')
- tools.append(search,kind,stage)
- work.replaceChildren(top,el('h1','Enquiries'),counts,tools,list)
- let rows=[]
- function draw(){
-  counts.replaceChildren()
-  for(const [label,match] of [['Total',()=>true],['New',r=>r.status==='New'],['Courses',r=>r.kind==='course'],['Projects',r=>r.kind==='project']]){
-   const tile=btn(label,()=>{kind.selectedIndex=label==='Courses'?1:label==='Projects'?2:0;stage.selectedIndex=label==='New'?1:0;search.value='';draw()})
-   tile.append(el('strong',rows.filter(match).length));counts.append(tile)
-  }
-  const q=search.value.trim().toLowerCase()
-  list.replaceChildren()
-  for(const row of rows){
-   if(kind.selectedIndex&&row.kind!==kind.value.toLowerCase()||stage.selectedIndex&&row.status!==stage.value||!Object.values(row).join(' ').toLowerCase().includes(q))continue
-   const b=btn('',()=>detail(row),'lead'),who=el('span')
-   who.append(el('strong',row.company||row.name),el('small',row.company?row.name:row.email))
-   const subject=el('span',row.kind==='course'?'Course':'Project')
-   subject.append(el('small',row.modules.join(' · ')))
-   const time=el('span',date(row.createdAt))
-   if(row.followUp)time.append(el('small','Follow-up '+row.followUp))
-   b.append(who,subject,time,el('span',row.status,'badge '+(row.status==='New'?'new':'')))
-   list.append(b)
-  }
-  if(!list.children.length)list.append(el('p',rows.length?'No matching enquiries.':'No enquiries yet. New requests will appear here.'))
- }
- search.oninput=kind.onchange=stage.onchange=draw
- detach=onSnapshot(query(collection(db,'enquiries'),orderBy('createdAt','desc')),{includeMetadataChanges:true},snapshot=>{
-  live.textContent=snapshot.metadata.fromCache?'Connecting…':'●  Live inbox'
-  rows=snapshot.docs.map(d=>({...d.data(),id:d.id}))
-  draw()
- },()=>{live.textContent='Connection interrupted';list.replaceChildren(el('p','Unable to read enquiries. Reload to reconnect.'))})
+
+function mount(editor){
+ if(!auth.currentUser)return
+ document.body.classList.add('studio-active')
+ detach=mountStudio(root,{auth,db,detail,editor,stages})
 }
-window.alevadoOffice={api,inbox,login,start,detach(){detach();detach=()=>{}}}
+window.alevadoOffice={api,mount,login,start,target:null}

@@ -22,6 +22,7 @@ apply(window.alevado)
 
 // Only published settings are public. Draft previews and file copies use their snapshot.
 export function watchAppearance(){
+ if(location.search==='?preview')return
  if(window.alevadoCloud){window.alevadoCloud.theme=apply;return}
  if(!/^https?:$/.test(location.protocol)||location.pathname.startsWith('/preview/'))return
  let running=false,timer
@@ -47,15 +48,15 @@ export function watchAppearance(){
  window.addEventListener('pageshow',e=>{if(e.persisted)sync()})
 }
 
-export function Dock({Logo,Links,modal,close,state}){
+export function Dock({Logo,Links,modal,close,state,labels}){
  function menu(){
- modal('Explore Alevado',<><nav className="mobile"><a href="#home" onClick={close}>Home</a><Links/><a href="#contact" onClick={close}>Contact us <ArrowUpRight/></a></nav>
+ modal('Explore Alevado',<><nav className="mobile"><a href="#home" onClick={close}>{labels.menuHome}</a><Links/><a href="#contact" onClick={close}>{labels.menuContact} <ArrowUpRight/></a></nav>
  <nav className="quick" aria-label="Jump to a module">{modules.map(([code,name])=><a key={code} title={name} href={'#'+code.toLowerCase()} onClick={close}>{code}</a>)}</nav></>)
  }
  return <><header><Logo/><nav aria-label="Main navigation"><Links/></nav>
  <MagnificationDock enabled={!state.still} items={[
  {id:'menu',label:'Menu',onClick:menu,className:'menu',dialog:true,icon:<Menu/>}
- ]}><a className="contactlink" href="#contact">Contact us <ArrowUpRight/></a></MagnificationDock></header><div className="progress"/></>
+ ]}><a className="contactlink" href="#contact">{labels.menuContact} <ArrowUpRight/></a></MagnificationDock></header><div className="progress"/></>
 }
 
 export function magnetic(header,state){

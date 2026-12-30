@@ -6,9 +6,17 @@ The [public site](https://alevado-website.web.app) and [administrator workspace]
 
 Choose **Join a course** or **Discuss a project** to submit a request. The site displays a reference after Firestore acknowledges the write. The project form accepts a PDF of up to 750 KiB. A batched write keeps that document separate from the inbox and commits it together with the project record. Treat all uploaded documents as untrusted.
 
-Open **Enquiries** after signing in with an authorised Google account. Select a row to review the supplied details, download the optional brief, change the stage, assign a colleague or set a follow-up date. The live list shows incoming requests and status changes. Only approved administrators can read requests. Delete an enquiry from its detail view to remove the linked attachment as well.
+Open **Inbox** after signing in with an authorised Google account. Select a row to review the supplied details, download the optional brief, change the stage, assign a colleague or set a follow-up date. The live list shows incoming requests and status changes. Only approved administrators can read requests. Delete an enquiry from its detail view to remove the linked attachment as well.
 
-**Appearance** and the content sections use private drafts. Preview before publishing. Publication updates the public Firestore document. Colours update for connected visitors, and copy updates on page reload. The offline preview and loopback editor are separate design tools and cannot receive live submissions.
+**Settings → Appearance** and the other content sections use private drafts. Preview before publishing. Publication updates the public Firestore document. Colours update for connected visitors, and copy updates on page reload. The offline preview and loopback editor are separate design tools and cannot receive live submissions.
+
+## Workspace
+
+Use **Dashboard** for new requests and due dates. **Analytics** compares 7, 30 or 90 days with the previous period. Conversions are enquiries received in that period whose current stage is Enrolled, Completed or Won. The ring counts records moved past New. The inbox subscribes to the latest 200 requests first. Use **Load 200 older records** when shown to extend the data used for search, analytics and exports. Reports reflect the loaded records and the administrator’s local time zone. Activity shows the most recent state of each record.
+
+Use **Courses** and **Projects** to move requests through stages. **Team** is a directory. Adding a name never grants sign-in access. **Invoices** tracks manually entered amounts in INR. It does not process payments. **Schedule** combines events with open follow-ups and outstanding invoices. Use Ctrl+K or Cmd+K to search.
+
+**Settings** includes module details, labels, section order and visibility, up to twelve extra sections, and video selection from the bundled library. The contact section stays available. Saving or publishing checks for another administrator’s intervening changes. History can restore a previously published version into a draft.
 
 ## Rebuild and deploy
 
@@ -22,7 +30,7 @@ Use Node.js 24.12 or newer, npm and Firebase CLI. Keep the project on Spark. Run
 
 ## Test locally
 
-Use Java 25 for the current Firebase emulators. Build with `node motion/cloud/build.cjs --emulate`, start `firebase emulators:start --project demo-alevado`, then visit http://127.0.0.1:5052/admin. Select the mock Google account admin@example.com. Run the permission checks with `npm install --prefix tests` followed by `node tests/security-test.cjs`. Rebuild for production before deploying. Never deploy emulator outputs.
+Use Java 25 for the current Firebase emulators. Build with `node motion/cloud/build.cjs --emulate`, start `firebase emulators:start --config firebase.emulator.json --project demo-alevado`, then visit http://127.0.0.1:5052/admin. Select the mock Google account admin@example.com. Run the permission checks with `npm ci --prefix tests` followed by `node tests/security-test.cjs`. Rebuild for production before deploying. Never deploy emulator outputs.
 
 ## Costs and limits
 
