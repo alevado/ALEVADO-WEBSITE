@@ -1,0 +1,17 @@
+{
+  "name": "alevado-motion-study",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "lucide-react": "1.97.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

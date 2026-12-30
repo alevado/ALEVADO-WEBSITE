@@ -1,0 +1,77 @@
+/* Film masters stay at native resolution. The wash carries the text contrast. */
+.splash{background:#030709}
+.splash video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.splash .signature{isolation:isolate}
+#factory .chapter:not(.opening){height:282svh}
+#factory .chapter:last-child{height:238svh}
+#factory .chapter.opening{height:164svh}
+#factory .chapter .cinema{background:var(--ground);transition:none}
+#factory .chapter .cinema:after{display:none}
+#factory .footage{position:absolute;inset:0 0 0 17%;overflow:hidden}
+#factory .opening .footage{left:0}
+#factory .chapter .cinema .footage :is(img,video){
+ position:absolute;inset:0;height:100%;width:100%;object-fit:cover;object-position:var(--focus,65%) 50%;
+ transform:none;will-change:auto;opacity:1;filter:none;pointer-events:none;display:block
+}
+#factory .chapter .cinema .wash{
+ background:linear-gradient(90deg,var(--ground) 17%,color-mix(in srgb,var(--ground) 93%,transparent) 30%,color-mix(in srgb,var(--ground) 73%,transparent) 42%,transparent 69%),
+ linear-gradient(0deg,var(--ground) 0%,transparent 32%,transparent 82%,color-mix(in srgb,var(--ground) 34%,transparent))
+}
+#factory .chapter:not(.opening) .screen:after{height:max(30svh,204px);background:linear-gradient(0deg,var(--ground) 5%,color-mix(in srgb,var(--ground) 90%,transparent) 44%,transparent)}
+#factory .opening .cinema .wash{
+ background:linear-gradient(90deg,var(--ground),color-mix(in srgb,var(--ground) 85%,transparent) 30%, transparent 69%),
+ linear-gradient(0deg,var(--ground) 0%,transparent 34%,transparent 78%,color-mix(in srgb,var(--ground) 55%,transparent))
+}
+[data-mode=light] #factory .chapter .cinema .wash{background:linear-gradient(90deg,var(--ground) 22%,color-mix(in srgb,var(--ground) 95%,transparent) 34%,color-mix(in srgb,var(--ground) 83%,transparent) 44%,transparent 70%),linear-gradient(0deg,var(--ground) 3%,transparent 33%,transparent 82%,color-mix(in srgb,var(--ground) 65%,transparent))}
+#factory .chapter.opening .directory{background:transparent}
+#factory .chapter .intro p{max-width:min(40ch,78%)}
+#factory .chapter .intro h2{font-size:clamp(36px,min(5.13vw,9.25vh),96px)}
+#factory .film-toggle{pointer-events:auto;min-height:44px;font-size:clamp(14px,1.09vw,19px);gap:.6em;color:var(--fg)}
+#factory .film-toggle svg{height:2.1em;width:2.1em;padding:.52em;color:var(--highlight);border:1px solid var(--edge);border-radius:50%;fill:currentColor;transition:scale .25s,background .2s}
+#factory .film-toggle:hover svg{scale:1.12;background:var(--edge);transform:none}
+.film-toggle[hidden],.film-toggle[data-playing=false] svg+svg,.film-toggle[data-playing=true] svg:first-child{display:none}
+#factory .process-actions{gap:clamp(14px,1.6vw,32px)}
+#factory #pp .footage{mask-image:linear-gradient(transparent 12%,black 25%,black 75%,transparent 88%)}
+#factory #dbm .footage{mask-image:linear-gradient(90deg,transparent 36%,black 48%),linear-gradient(0deg,transparent 20%,black 34%);mask-composite:intersect}
+#factory .chapter .track .rule i{transition:none}
+#factory .track .ticks button{font-variant-numeric:tabular-nums}
+#factory .track .ticks button[aria-pressed=true]{color:var(--highlight)}
+#factory .track .ticks button[aria-pressed=true]:after{box-shadow:0 0 0 5px color-mix(in srgb,var(--highlight) 18%,transparent)}
+@media (min-width:761px) and (min-height:621px){
+ #factory .chapter:not(.opening) .screen{padding-block:max(68px,9svh) max(18svh,135px)}
+}
+@media (max-width:760px) and (min-height:621px),(max-width:560px){
+ #factory .chapter .intro p{max-width:min(46ch,100%)}
+ #factory .chapter .intro h2{font-size:clamp(26px,min(9.4vw,4.8svh),50px)}
+ #factory .chapter .footage{inset:calc(var(--film-top,40vh) - 5svh) 0 auto;height:calc(var(--film-room,42svh) + 10svh)}
+ #factory .chapter:is(#dbm,.chapter) .cinema .wash{background:linear-gradient(0deg,var(--ground) 0%,transparent 25%,transparent 74%,var(--ground) 99%);top:calc(var(--film-top,40vh) - 5svh);height:calc(var(--film-room,42svh) + 10svh)}
+ #factory .chapter:not(.opening) .screen:after{height:132px}
+ #factory .film-toggle{font-size:13px}
+ #factory .chapter .cinema .footage :is(img,video){object-position:var(--focus) center}
+ #factory #dbm .footage{mask-image:linear-gradient(0deg,transparent 21%,black 33%);--focus:75%}
+ #factory #pp .footage{mask-image:linear-gradient(transparent 12%,black 24%,black 76%,transparent 88%)}
+}
+@media (max-height:620px) and (min-width:561px){
+ #factory .chapter .intro h2{font-size:min(7.2vh,5vw)}
+ #factory .film-toggle{font-size:12px;min-height:34px}
+ #factory .chapter:not(.opening) .screen:after{height:110px}
+}
+@media (max-height:675px) and (max-width:560px){
+ #factory .chapter .intro h2{font-size:clamp(23px,min(8vw,4.55svh),33px)}
+ #factory .chapter .intro p{font-size:13px;line-height:1.31}
+ #factory .chapter .process-actions button{min-height:36px}
+ #factory .chapter .track .caption{min-height:48px;padding-top:2px}
+ #factory .chapter .track .ticks button{min-height:32px;padding-bottom:9px}
+}
+@media (max-width:365px){
+ #factory .process-actions{gap:12px}
+ #factory .film-toggle{font-size:12px}
+ #factory .chapter .textbtn{font-size:12px;padding:.65em .85em}
+}
+@media (max-height:360px) and (min-width:561px){
+ #factory .chapter .intro h2{font-size:6.6vh}
+ #factory .chapter .intro p{margin-block:5px;line-height:1.19;max-width:90%}
+ #factory .chapter .identity{margin-bottom:4px}
+ #factory .chapter:not(.opening) .screen{padding-block:48px 79px}
+}
+

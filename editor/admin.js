@@ -1,0 +1,186 @@
+'use strict'
+const app=document.querySelector('#app'),modal=document.querySelector('dialog'),panel=document.querySelector('#dialogBody')
+let session='',store,draft,page='Contact details',dirty=false,timer,lock=false,revision=0
+const names={consulting:'Consulting',training:'Training',entry:'Who can join',outcomes:'Training outcomes',questions:'Common questions',contact:'Contact details'}
+const office=window.alevadoOffice
+const headings=[...(office?['Enquiries']:[]),'Contact details','Homepage','Modules','Consulting','Training','Eligibility','Placements','FAQs','Appearance','Sections','History']
+function node(tag,props={},...kids){
+ const el=Object.assign(document.createElement(tag),props)
+ for(const child of kids)if(child!=null)el.append(child)
+ return el
+}
+const div=(cls,...kids)=>node('div',{className:cls},...kids)
+const button=(text,click,cls='')=>node('button',{textContent:text,type:'button',onclick:click,className:cls})
+function toast(text){const bar=document.querySelector('#notice');bar.textContent=text;clearTimeout(timer);timer=setTimeout(()=>bar.textContent='',6500)}
+async function api(path,data={}){
+ if(office)return office.api(path,data)
+ const res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session},body:JSON.stringify(data)})
+ const body=await res.json()
+ if(!res.ok){
+ if(res.status===401&&session){session='';modal.close();auth(false)}
+ throw Error(body.error)
+ }
+ return body
+}
+const logo=()=>div('logo')
+function auth(setup,qr){
+ if(office)return office.login()
+ const form=node('form',{className:'sheet'})
+ const field=(text,key,type='text',auto='off')=>{
+ const input=node('input',{type,required:true,name:key,autocomplete:auto})
+ form.append(node('label',{},text,input))
+ return input
+ }
+ form.append(node('h2',{},setup?'Set up administrator':'Administrator sign in'))
+ if(setup&&!qr){
+ form.append(node('p',{},'Enter the private setup code from the local editor window.'))
+ field('Setup code','pair','password')
+ }else{
+ if(qr)form.append(node('p',{},'Scan this QR code with your authenticator app. Choose a password of at least 12 characters.'),node('img',{src:qr.qr,alt:'Authenticator enrollment QR code'}))
+ const pass=field('Password','password','password',qr?'new-password':'current-password')
+ pass.minLength=12;pass.maxLength=200
+ const code=field('Authenticator code','code','text','one-time-code')
+ code.pattern='[0-9]{6}';code.inputMode='numeric'
+ }
+ const go=node('button',{type:'submit',className:'primary'},setup?qr?'Activate account':'Continue':'Sign in')
+ form.append(go)
+ if(qr)form.append(button('Start again',()=>auth(true)))
+ form.onsubmit=async e=>{
+ e.preventDefault();go.disabled=true
+ try{
+ const data=Object.fromEntries(new FormData(form))
+ if(setup&&!qr)return auth(true,await api('pair',data))
+ const result=await api(qr?'enrol':'login',{...data,ticket:qr?.ticket})
+ session=result.session
+ const latest=await api('data')
+ if(!dirty||!draft||store?.version!==latest.version)draft=structuredClone(latest.draft||latest.live)
+ store=latest;render()
+ }catch(err){toast(err.message)}finally{go.disabled=false}
+ }
+ app.replaceChildren(div('auth',div('',logo(),form)))
+}
+function update(){
+ dirty=true;revision++
+ document.querySelector('#status').textContent='Unsaved changes'
+}
+function field(label,target,key,limit,kind='text',wide=false){
+ const input=node(kind==='area'?'textarea':'input')
+ if(kind!=='area')input.type=kind
+ if(kind==='checkbox')input.checked=target[key]
+ else input.value=target[key]
+ if(limit)input.maxLength=limit
+ input.oninput=()=>{target[key]=kind==='checkbox'?input.checked:kind==='number'?Number(input.value):input.value;update()}
+ return node('label',{className:kind==='checkbox'?'check':wide?'wide':''},label,input)
+}
+function ask(title,text,go,label){
+ modal.className=''
+ panel.replaceChildren(node('h2',{},title),node('p',{},text),div('tools',button('Cancel',()=>modal.close()),button(label,()=>{modal.close();go()},'primary')))
+ modal.showModal()
+}
+async function submit(action){
+ if(lock)return
+ lock=true
+ const rev=revision
+ try{
+ const result=await api(action,{content:draft,version:store.version})
+ if(action==='preview'){
+ modal.className='preview'
+ panel.replaceChildren(div('row',node('strong',{},'Draft preview'),button('Close',()=>modal.close())),node('iframe',{title:'Site preview',src:result.url}))
+ modal.showModal()
+ }else{
+ if(action==='publish')store=result
+ else store.draft=structuredClone(draft)
+ if(rev===revision){
+ dirty=false
+ if(action==='publish')draft=structuredClone(store.live)
+ render()
+ }
+ toast(action==='publish'?'Published. Colours update automatically. Reload to see text changes.':'Draft saved.')
+ }
+ }catch(err){toast(err.message)}finally{lock=false}
+}
+function list(container,key,labels,limits){
+ const rows=draft[key]
+ rows.forEach((row,i)=>{
+ const block=node('article',{className:'fields'})
+ block.append(div('row',node('strong',{},'Item '+(i+1)),...moves(rows,i),rows.length>1?button('Remove',()=>{rows.splice(i,1);update();render()}):null))
+ if(key==='audience')block.append(field('Audience',rows,i,150,'text',true))
+ else labels.forEach((label,j)=>block.append(field(label,row,j,limits[j],j?'area':'text',true)))
+ container.append(block)
+ })
+ if(rows.length<(key==='audience'?20:30))container.append(div('row',button('Add item',()=>{rows.push(key==='audience'?'':['','']);update();render();document.querySelector('.fields article:last-of-type input').focus()})))
+}
+function moves(rows,i){
+ return [-1,1].map(d=>{
+ const b=button(d<0?'Move up':'Move down',()=>{rows.splice(i+d,0,rows.splice(i,1)[0]);update();render()})
+ b.disabled=i+d<0||i+d>=rows.length;return b
+ })
+}
+function render(){
+ office?.detach()
+ const nav=node('nav')
+ headings.forEach(label=>nav.append(button(label,()=>{page=label;render();scrollTo(0,0)},label===page?'active':'')))
+ const rail=div('rail',logo(),nav,node('footer',{},node('a',{href:'/',target:'_blank',rel:'noopener'},'Open website ↗'),button('Sign out',()=>{
+ async function leave(){try{await api('logout')}catch{}session='';dirty=false;store=null;draft=null;auth(false)}
+ if(dirty)ask('Sign out?','Unsaved changes will be lost.',leave,'Sign out');else leave()
+ })))
+ const tools=div('tools',button('Preview',()=>submit('preview')),button('Save draft',()=>submit('draft')),button('Publish',()=>ask(office?'Publish to the website?':'Publish locally?',office?'This updates the live site and keeps a copy in History.':'This updates the website files on this computer and keeps a copy of the previous version in History.',()=>submit('publish'),'Publish now'),'primary'))
+ const fields=div('sheet fields'),desc=node('p')
+ const work=div('work',div('bar',node('small',{id:'status'},dirty?'Unsaved changes':store.draft?'Draft saved':office?'Published':'Published locally'),tools),node('h1',{},page),desc,fields)
+ app.replaceChildren(div('layout',rail,work))
+ if(page==='Enquiries'){office.inbox(work);return}
+ const add=(...defs)=>defs.forEach(([label,key,n,type,wide])=>fields.append(field(label,draft,key,n,type,wide)))
+ desc.textContent='Preview changes, then publish when ready.'
+ switch(page){
+ case 'Contact details':
+ desc.textContent='Only completed fields appear on the website. Keep at least one phone number or email address.'
+ add(['Phone including country code','phone',28,'tel'],['Contact email','email',150,'email'],['LinkedIn page','linkedin',280,'url'],['WhatsApp with country code','whatsapp',28,'tel'],['Address','address',300,'area',true],['Map link','map',500,'url',true],['Office hours','hours',140],['Contact heading','contact',44]);break
+ case 'Homepage':
+ add(['Company name','name',70],['Headline · use | for a line break','heading',48],['Introduction','description',145,'area',true],['Course button','course',17],['Project button','project',20],['Footer','footer',400,'area',true]);break
+ case 'Modules':
+ desc.textContent='Edit each module’s description, four process steps and details. The video plays independently of the steps.'
+ draft.modules.forEach(row=>{
+ const block=div('fields')
+ ;['','Module name','Overview','Step names','Step captions','Audience','Topics and processes','Mini-project','Career paths','Consulting services'].forEach((label,j)=>{
+ if(!j)return
+ if(j===3||j===4){
+ const entries=row[j].split('|')
+ entries.forEach((value,k)=>{
+ const f=field((j===3?'Label ':'Caption ')+(k+1),entries,k,j===3?10:76,j===3?'text':'area')
+ f.lastChild.addEventListener('input',()=>row[j]=entries.join('|'));block.append(f)
+ })
+ }else block.append(field(label,row,j,j===1?45:j===2?145:450,j===1?'text':'area',true))
+ })
+ fields.append(node('details',{},node('summary',{},row[0]+' · '+row[1]),block))
+ });break
+ case 'Consulting':case 'Training':case 'FAQs':case 'Eligibility':
+ list(fields,({Consulting:'services',Training:'lessons',FAQs:'faq',Eligibility:'audience'})[page],page==='FAQs'?['Question','Answer']:['Title','Description'],[120,600]);break
+ case 'Placements':add(['Students trained','trained',0,'number'],['Students placed','placed',0,'number']);break
+ case 'Appearance':{
+ const select=node('select')
+ ;['Azure','Viridian','Graphite','Slate'].forEach(name=>select.append(node('option',{},name)))
+ select.selectedIndex=draft.theme;select.onchange=()=>{draft.theme=select.selectedIndex;update()}
+ fields.append(node('label',{},'Website colour palette',select));add(['Use light mode','day',0,'checkbox'])
+ desc.textContent='Publish to apply this palette and mode to all visitors. Open pages on this server update automatically.';break}
+ case 'Sections':
+ desc.textContent='Arrange the sections after the module tour. Hidden sections stay available to edit.'
+ draft.sections.forEach((id,i)=>{
+ const check=node('input',{type:'checkbox',checked:!draft.hidden.includes(id),disabled:id==='contact'})
+ check.onchange=()=>{draft.hidden=check.checked?draft.hidden.filter(x=>x!==id):[...draft.hidden,id];update()}
+ fields.append(div('row',node('strong',{},names[id]),node('label',{className:'check'},'Visible',check),...moves(draft.sections,i)))
+ });break
+ case 'History':
+ desc.textContent='Restore an earlier version into the editor. Publish to make it the current version.'
+ ;[{content:store.live},...store.history].forEach(({time,content})=>fields.append(div('row',node('strong',{},time?new Date(time).toLocaleString():'Current website'),button('Restore',()=>ask('Restore this version?','This replaces changes in the editor only.',()=>{draft=structuredClone(content);update();page=headings[0];render()},'Restore')))))
+ }
+}
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
+document.addEventListener('keydown',e=>{if(session&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();submit('draft')}})
+if(office)office.start(async()=>{
+ session='authenticated'
+ store=await api('data')
+ draft=structuredClone(store.draft||store.live)
+ page='Enquiries'
+ render()
+})
+else api('state').then(data=>auth(data.setup)).catch(err=>toast(err.message))

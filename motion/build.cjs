@@ -1,0 +1,7 @@
+const path=require('path')
+const fs=require('node:fs')
+const toolDir=fs.existsSync(path.join(__dirname,'node_modules/esbuild'))?path.join(__dirname,'node_modules'):path.resolve(__dirname,'../.design-tools/node_modules')
+const esbuild=require(path.join(toolDir,'esbuild'))
+esbuild.buildSync({entryPoints:[path.join(__dirname,'main.jsx')],bundle:true,minify:true,legalComments:'linked',define:{'process.env.NODE_ENV':'"production"'},nodePaths:[toolDir],outfile:path.join(__dirname,'motion.js')})
+require('./offline.cjs')
+require('./web.cjs')(esbuild)

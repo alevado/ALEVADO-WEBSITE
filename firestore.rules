@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function admin() {
+   return request.auth != null && request.auth.token.email_verified == true
+    && request.auth.token.firebase.sign_in_provider == 'google.com'
+    && request.auth.token.email in __ADMIN_EMAILS__;
+  }
+  function text(s,n) { return s is string && s.size()>0 && s.size()<=n && s.matches('.*[^\\s].*'); }
+  function lead(d) {
+   return d.keys().hasOnly(['kind','name','email','phone','modules','consent','createdAt','status','company','projectType','timeline','description','brief','background','preferredTime','format'])
+    && d.status == 'New' && d.createdAt == request.time && d.consent == true
+    && text(d.name,100) && text(d.email,200) && d.email.matches('^[^\\s@]+@[^\\s@]+[.][^\\s@]+$')
+    && d.phone is string && d.phone.matches('^[+0-9() .-]{7,28}$') && d.phone.replace('[^0-9]','').size()>=7
+    && d.modules is list && d.modules.size()>=1 && d.modules.size()<=8
+    && d.modules.toSet().size()==d.modules.size()
+    && d.modules.hasOnly(['MM','SD','FICO','PP','QM','EWM','VMS','DBM'])
+    && ((d.kind=='course' && d.modules.size()==1
+      && d.keys().size()==11 && text(d.background,400) && text(d.preferredTime,120) && d.format in ['Online','In person'])
+     || (d.kind=='project' && d.keys().size()==13 && text(d.company,150)
+      && text(d.projectType,160) && text(d.timeline,150) && d.description is string
+      && d.description.size()>0 && d.description.size()<=4000 && d.brief is string && d.brief.size()<=140));
+  }
+  match /enquiries/{id} {
+   allow create: if id.matches('^[a-f0-9]{32}$') && lead(request.resource.data)
+    && (request.resource.data.get('brief','') == '' ||
+     getAfter(/databases/$(database)/documents/briefs/$(id)).data.name == request.resource.data.brief);
+   allow read,delete: if admin();
+   allow update: if admin()
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','notes','assignee','followUp','updatedAt','updatedBy'])
+    && request.resource.data.status in ['New','Contacted','Counselling','Enrolled','Completed','Discovery','Proposal','Won','Lost','On hold','Closed']
+    && request.resource.data.updatedAt==request.time && request.resource.data.updatedBy==request.auth.token.email
+    && request.resource.data.notes is string && request.resource.data.notes.size()<=5000
+    && request.resource.data.assignee is string && request.resource.data.assignee.size()<=120
+    && request.resource.data.followUp is string && request.resource.data.followUp.size()<=10;
+  }
+  match /briefs/{id} {
+   allow create: if request.resource.data.keys().hasOnly(['name','file'])
+    && text(request.resource.data.name,140) && request.resource.data.name.matches('.*[.]pdf')
+    && request.resource.data.file is bytes && request.resource.data.file.size()>4
+    && request.resource.data.file.size()<=768000
+    && !exists(/databases/$(database)/documents/enquiries/$(id))
+    && getAfter(/databases/$(database)/documents/enquiries/$(id)).data.brief==request.resource.data.name;
+   allow get, delete: if admin();
+  }
+  match /site/published {
+   allow get: if true;
+   allow write: if admin() && request.resource.data.keys().hasOnly(['json','version'])
+    && request.resource.data.json is string && request.resource.data.json.size()<100000 && request.resource.data.version is int;
+  }
+  match /private/{id} { allow read, write: if admin(); }
+ }
+}

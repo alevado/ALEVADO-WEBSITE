@@ -1,0 +1,7 @@
+{
+  "name":"alevado-local-editor",
+  "version":"1.0.0",
+  "private":true,
+  "scripts":{"start":"node server.cjs"},
+  "dependencies":{"otpauth":"^9.4.0","qrcode":"^1.5.4"}
+}
