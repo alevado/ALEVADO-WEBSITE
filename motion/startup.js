@@ -5,6 +5,10 @@ export function startReveal(cover,lift){
  const flight=cover.querySelector('.flight')
  const logo=flight.querySelector('svg')
  const target=document.querySelector('header .logo')
+ const header=target.closest('header')
+ const dockWatch=new MutationObserver(()=>{
+  if(header.classList.contains('docked'))retire()
+ })
  const hero=document.querySelector('#home .cinema')
  const media=hero.querySelector('video')
  const bar=cover.querySelector('progress')
@@ -19,6 +23,7 @@ export function startReveal(cover,lift){
   done=true
   clearTimeout(deadline)
   events.abort()
+  dockWatch.disconnect()
   observer.disconnect()
   watch?.disconnect()
   animation?.cancel()
@@ -30,11 +35,14 @@ export function startReveal(cover,lift){
  }
  if(location.hash||scrollY>0||reduced.matches||!flight.animate)return finish()
  cover.classList.add('ready')
+ dockWatch.observe(header,{attributes:true,attributeFilter:['class']})
  // If a fast scroll has collapsed the dock, its logo is no longer a visible
  // destination. Dissolve the remaining overlay without moving the page.
  function retire(){
   if(retiring||done)return
   retiring=true
+  clearTimeout(deadline)
+  deadline=setTimeout(finish,420)
   watch?.disconnect()
   animation?.pause()
   cover.style.pointerEvents='none'
@@ -42,12 +50,12 @@ export function startReveal(cover,lift){
   fade.onfinish=finish
  }
  function land(){
-  if(done||landing)return
+  if(done||landing||retiring)return
   landing=true
   observer.disconnect()
   clearTimeout(deadline)
   const origin=flight.getBoundingClientRect()
-  if(!origin.width||!target.offsetWidth)return retire()
+  if(!origin.width||!target.offsetWidth||header.classList.contains('docked'))return retire()
   // Pin the starting box. Re-measure the actual link if the viewport changes.
   Object.assign(flight.style,{position:'absolute',left:origin.left+'px',top:origin.top+'px',width:origin.width+'px'})
   bar.value=3
@@ -61,7 +69,7 @@ export function startReveal(cover,lift){
   function move(){
    if(done||retiring)return
    const next=destination()
-   if(!next.width)return retire()
+   if(!next.width||header.classList.contains('docked'))return retire()
    if(goal&&!differs(next,goal))return
    const first=!goal
    goal=next

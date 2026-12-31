@@ -14,7 +14,7 @@
 #factory .chapter:is(#sd,#ewm,#vms){--shade:#353f46;--glow:#91cfff}
 #factory .intro .actions .filled,#factory .intro .actions button:not(.filled),#factory .intro .textbtn,
 .feature .actions button,.feature .actions .filled,.side .textbtn,dialog .actions button,.dialogtop button,
-header .controls .contactlink,#factory .track .caption button,.stages button,footer>a:last-child,.quick a,.orb-band a span{
+header .contactlink,#factory .track .caption button,.stages button,footer>a:last-child,.quick a,.orb-band a span{
  background:radial-gradient(90px at var(--mx,50%) var(--my,-50%),#ffffff18,transparent),linear-gradient(118deg,#ffffff13,#ffffff02 60%,#ffffff0a),var(--tint);
  box-shadow:var(--depth);color:var(--fg);border:1px solid var(--edge);border-radius:99px;
  transition:color .22s,border-color .2s,box-shadow .25s,translate .24s,scale .25s;
@@ -22,27 +22,14 @@ header .controls .contactlink,#factory .track .caption button,.stages button,foo
 #factory .intro .actions .filled,.feature .actions .filled,dialog .actions .filled{
  color:var(--raised);background:linear-gradient(110deg,var(--fg),color-mix(in srgb,var(--fg) 85%,transparent));border-color:#fff5
 }
-:is(header,header.docked){
- background:var(--glass);border:1px solid var(--edge);box-shadow:var(--depth);
- -webkit-backdrop-filter:blur(18px) saturate(125%);backdrop-filter:blur(18px) saturate(125%);
-}
-header .controls button,header .controls .menu{
- background:linear-gradient(130deg,#ffffff12,#ffffff03);box-shadow:inset 0 1px var(--light);border:1px solid var(--edge);
-}
-header .controls{gap:5px}
-
-header.docked .controls{gap:5px}
-header .controls button:is(:hover,:focus-visible),header .controls .menu:hover{
- background:color-mix(in srgb,var(--highlight) 13%,transparent);color:var(--highlight);border-color:var(--highlight)
-}
 header nav a{padding:.5em 0}
 header nav a:after{content:"";position:absolute;inset:auto 12% 2px;height:1px;background:var(--highlight);scale:0 1;transition:scale .23s}
 header nav a{position:relative}
 header nav a:hover:after{scale:1 1}
-#factory .intro :is(.actions button,.textbtn),.side .textbtn,.feature .actions button,header .controls .contactlink{
+#factory .intro :is(.actions button,.textbtn),.side .textbtn,.feature .actions button,header .contactlink{
  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)
 }
-#factory .intro :is(.actions button,.textbtn):hover,.feature .actions button:hover,.side .textbtn:hover,header .controls .contactlink:hover,dialog .actions button:hover,#factory .track .caption button:hover,.stages button:hover,.quick a:hover,footer>a:last-child:hover{
+#factory .intro :is(.actions button,.textbtn):hover,.feature .actions button:hover,.side .textbtn:hover,header .contactlink:hover,dialog .actions button:hover,#factory .track .caption button:hover,.stages button:hover,.quick a:hover,footer>a:last-child:hover{
  translate:0 -2px;transform:none;border-color:var(--highlight);background:color-mix(in srgb,var(--highlight) 12%,var(--panel));color:var(--fg);
  box-shadow:inset 0 1px var(--light),0 6px 24px color-mix(in srgb,var(--highlight) 14%,transparent);
 }
@@ -162,7 +149,6 @@ html[data-mode=light] body .feature:is(.wine,.light,.results,.contact,.entry,.qu
 }
 @media (max-width:380px){
 
- header .controls{gap:1px}
  .side .textbtn{font-size:12px;padding:.68em .7em}
  .journey .side{gap:12px 2px}
  .stages button{width:27px}
@@ -216,7 +202,6 @@ dialog h2 .sap{width:1.56em;vertical-align:baseline}
 #outcomes .numbers div{line-height:1.45}
 #outcomes .numbers b{letter-spacing:-.073em}
 #outcomes .numbers b:after{color:var(--highlight)}
-header.docked{box-shadow:var(--depth),0 8px 28px #0001}
 header .controls button:hover .magnified{color:var(--highlight)}
 #factory .chapter .intro .textbtn,.side .textbtn{background-color:color-mix(in srgb,var(--ground,var(--raised)) 32%,transparent)}
 #factory .chapter .intro .textbtn:hover,.side .textbtn:hover{background-color:color-mix(in srgb,var(--highlight) 16%,var(--panel))}
@@ -249,29 +234,94 @@ header .controls button:hover .magnified{color:var(--highlight)}
  .blueprint{left:50%;width:min(66vw,calc(var(--film-room,38svh)*.73))}
 }
 body.still .blueprint .dial{animation:none}
-/* Floating glass with a restrained reflection and a compact, single-button dock. */
-html header,html header.docked{
- --surface:color-mix(in srgb,var(--raised) 52%,transparent);
+/* The glass and both rows share a single, reversible timeline.
+   The wide row has a stable viewport-based width, so the text never wraps. */
+@property --fold{syntax:"<number>";inherits:true;initial-value:0}
+.site-nav{
+ --fold:0;--wide:min(90vw,1650px);--tall:clamp(62px,4.95vw,78px);
+ --compact-width:106px;--compact-height:54px;
+ --shape:clamp(0,(var(--fold) - .15)/.85,1);
+ --links:clamp(0,1 - var(--fold)*6,1);
+ --icons:clamp(0,(var(--fold) - .42)*2.3,1);
+ --surface:color-mix(in srgb,var(--raised) 59%,transparent);
  --rim:#f1f7ff42;--shadow-ink:#040b143d;
- background:linear-gradient(120deg,#ffffff12 0%,#ffffff03 42%,#ffffff10 100%),var(--surface);
- border:1px solid var(--rim);backdrop-filter:blur(22px) saturate(144%);-webkit-backdrop-filter:blur(22px) saturate(144%);
+ position:fixed;z-index:20;top:max(env(safe-area-inset-top),18px);
+ right:max(env(safe-area-inset-right),(100% - var(--wide))/2);
+ width:calc(var(--wide) - (var(--wide) - var(--compact-width))*var(--shape));
+ height:calc(var(--tall) - (var(--tall) - var(--compact-height))*var(--shape));
+ border-radius:80px;color:var(--fg);font-size:clamp(14px,1.03vw,18px);
+ background:linear-gradient(120deg,#ffffff14,#ffffff03 42%,#ffffff10),var(--surface);
+ border:1px solid var(--rim);backdrop-filter:blur(20px) saturate(145%);-webkit-backdrop-filter:blur(20px) saturate(145%);
  box-shadow:0 17px 38px -10px var(--shadow-ink),0 4px 10px -2px #090e151c,inset 0 1px 1px #ffffff3b,inset 0 -1px 1px #ffffff0f;
 }
-html[data-mode=light] header{--surface:color-mix(in srgb,var(--paper) 68%,transparent);--rim:#fcfdffbb;--shadow-ink:#2030472e}
-header::before{
+.site-nav.nav-ready{transition:--fold .57s cubic-bezier(.46,0,.24,1)}
+.site-nav.docked{--fold:1}
+html[data-mode=light] .site-nav{--surface:color-mix(in srgb,var(--paper) 72%,transparent);--rim:#fcfdffbb;--shadow-ink:#2030472e}
+.site-nav:before{
  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
  background:radial-gradient(220px 74px at var(--shine,18%) 0%,#ffffff2b,transparent);opacity:.6;transition:opacity .3s
 }
-header:hover::before{opacity:1}
-html header .controls .contactlink{background:linear-gradient(115deg,#ffffff1f,#ffffff08),color-mix(in srgb,var(--raised) 20%,transparent);padding:.8em 1.2em}
-html header.docked{width:54px;height:54px;right:max(1.9vw,16px);padding:0;justify-content:center}
-html header.docked .controls .menu{background:none;border-color:transparent;box-shadow:none;width:46px;height:46px}
-header.docked .controls .hint{right:0;left:auto;transform:none}
-html header .controls .menu:hover{color:var(--highlight)}
-html header nav a{letter-spacing:-.012em;font-weight:600}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- html header,html header.docked{background:var(--raised)}
+.site-nav:hover:before{opacity:1}
+.nav-wide{
+ position:absolute;right:-1px;top:50%;width:var(--wide);height:var(--tall);display:flex;
+ padding:0 14px 0 clamp(22px,2.3vw,42px);align-items:center;justify-content:space-between;
+ opacity:var(--links);transform-origin:right center;
+ transform:translateY(-50%) scale(calc(.98 + .02*var(--links)));
 }
+.site-nav .logo{width:clamp(133px,11.2vw,190px)}
+.site-nav nav{gap:clamp(17px,2.25vw,44px);white-space:nowrap}
+.site-nav nav a{letter-spacing:-.012em;font-weight:600}
+.site-nav .contactlink{white-space:nowrap;color:inherit;background:linear-gradient(115deg,#ffffff1f,#ffffff08),color-mix(in srgb,var(--raised) 20%,transparent);padding:.8em 1.2em}
+.site-nav .controls{
+ position:absolute;right:4px;top:50%;transform:translateY(-50%);
+ gap:6px;flex-direction:row-reverse;pointer-events:none;
+}
+.site-nav .controls .menu,.site-nav .dock-top{
+ display:inline-flex;position:relative;align-items:center;justify-content:center;
+ width:44px;height:44px;padding:0;border-radius:50%;border:1px solid transparent;
+ background:none;color:var(--fg);box-shadow:none;opacity:var(--icons);
+ transform:scale(calc(.8 + .2*var(--icons)));transition:background-color .2s,color .2s,box-shadow .2s;
+}
+.site-nav .controls>*:not([inert]){pointer-events:auto}
+.site-nav [inert]{pointer-events:none}
+.site-nav .menu svg{width:20px;height:20px}
+.dock-top .dock-ring{position:absolute;inset:2px;width:38px;height:38px;transform:rotate(-90deg);stroke:var(--edge);stroke-width:1.6}
+.dock-ring circle:last-child{stroke:var(--highlight);stroke-dasharray:100;stroke-dashoffset:100;stroke-linecap:round}
+.dock-top svg:last-child{width:17px;height:17px;stroke-width:2}
+.site-nav .dock-top:hover svg:last-child{transform:translateY(-2px)}
+.site-nav .controls .menu:is(:hover,:focus-visible),.site-nav .dock-top:is(:hover,:focus-visible){
+ color:var(--highlight);background-color:color-mix(in srgb,var(--highlight) 12%,transparent);box-shadow:inset 0 1px var(--light)
+}
+.site-nav .menu:hover svg{transform:none}
+@media(max-width:1100px){
+ .site-nav{--wide:94vw}
+ .nav-wide{padding-left:20px}
+ .site-nav nav{gap:13px}
+ .site-nav .contactlink{padding:10px 12px}
+}
+@media(max-width:990px){
+ .site-nav{--compact-width:102px;--compact-height:52px}
+ .site-nav nav,.site-nav .contactlink{display:none}
+ .site-nav .controls{right:3px;gap:6px}
+ .site-nav .controls .menu{opacity:1;transform:none}
+ .site-nav .controls .menu:before{
+  content:'';position:absolute;inset:0;border:1px solid var(--rim);border-radius:inherit;
+  background:linear-gradient(125deg,#ffffff12,#ffffff03);opacity:calc(1 - var(--fold))
+ }
+}
+@media(max-width:760px){
+ .site-nav{--wide:92vw;--tall:54px;top:max(env(safe-area-inset-top),10px)}
+ .nav-wide{padding-left:16px}
+ .site-nav .logo{width:min(33vw,146px)}
+}
+@media(max-height:620px) and (min-width:561px){
+ .site-nav{--tall:48px;--compact-height:48px;top:max(env(safe-area-inset-top),5px)}
+ .site-nav .contactlink{padding:.62em 1em}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .site-nav{background:var(--raised)}
+}
+@media(prefers-reduced-motion:reduce){.site-nav.nav-ready{transition:none}}
 #factory .chapter .intro h1{font-weight:560;letter-spacing:-.052em;line-height:1.095}
 #factory .chapter .intro h1 .sap{width:1.48em;vertical-align:-.017em;margin-right:.025em}
 #factory .intro h1 .line{white-space:nowrap}
@@ -307,7 +357,6 @@ footer>a:last-child{flex:none}
 .start-meter button{padding:10px 14px;color:#eff5f7;font-size:14px}
 .start-meter button:hover{color:var(--glow)}
 @media(max-width:760px){
- html header.docked{width:48px;height:48px}
  .stage-name{display:none}
  .feature .aside h2{margin-bottom:12px}
  .aside .finder-link{font-size:13px;padding:.72em 1em}
@@ -316,7 +365,6 @@ footer>a:last-child{flex:none}
  #factory .chapter .intro h1{font-size:min(10.55vw,6.15svh,64px)}
 }
 @media(max-height:620px) and (min-width:561px){
- html header.docked{width:42px;height:42px;top:6px}
  .stage-name{display:none}
  #factory .chapter .intro h1{font-size:min(7.2vh,5vw)}
 }

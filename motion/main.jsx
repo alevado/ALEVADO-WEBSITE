@@ -2,7 +2,7 @@ import React from 'react'
 import {Package,Truck,ChartNoAxesCombined,Cog,ScanLine,Warehouse,Car,Wrench,Map,Settings2,ClipboardCheck,Rocket,BookOpen,Monitor,MessagesSquare,FolderCheck} from 'lucide-react'
 import {createRoot} from 'react-dom/client'
 import {cinema,still} from './cinema'
-import {Dock,magnetic,watchAppearance} from './controls'
+import {Dock,magnetic,navigation,watchAppearance} from './controls'
 import {startReveal} from './startup'
 import {Employers} from './InfiniteSlider'
 import {modules,faq} from './content'
@@ -249,6 +249,7 @@ function start(){
  const renderFilm=cinema(snapshot,state,paint)
  const clamp=n=>Math.max(0,Math.min(n,1))
  const ease=n=>{n=clamp(n);return n*n*(3-2*n)}
+ const updateNavigation=navigation(header)
  magnetic(header,state)
  const journeys=all('.journey').map(section=>({
   section,steps:Array.from(section.querySelectorAll('.milestones article')),
@@ -279,6 +280,7 @@ function start(){
    target.style.setProperty('--my',(dy*100).toFixed(1)+'%')
   })
  },{passive:true})
+ let resetNav=false
  function measure(){
  journeys.forEach(j=>{
   j.middle=j.steps.map(el=>el.getBoundingClientRect().top+scrollY+el.offsetHeight/2)
@@ -313,8 +315,12 @@ function start(){
   })
  }
  let active=-1
- bar.style.transform='scaleX('+clamp(y/max)+')'
- header.classList.toggle('docked',y>=snapshot[0].len*.87)
+ const progress=clamp(y/max)
+ bar.style.transform='scaleX('+progress+')'
+ const home=snapshot[0]
+ const boundary=(home.start+home.len+home.end)/2
+ updateNavigation(Math.min(max,y),boundary,progress,resetNav)
+ resetNav=false
  for(let i=0;i<snapshot.length;i++){
  const it=snapshot[i],{el,screen,photo,intro,track,start,len,end,lead}=it
  const entry=i?ease((y-start+lead)/Math.max(1,lead)):1
@@ -353,6 +359,7 @@ function start(){
  reduced.onchange=e=>{state.still=e.matches;syncMode();update()}
  window.addEventListener('scroll',update,{passive:true})
  window.addEventListener('resize',measure)
+ window.addEventListener('pageshow',e=>{if(e.persisted){resetNav=true;measure()}})
  new ResizeObserver(measure).observe(q('main'))
  q('#motion-toggle').addEventListener('click',()=>requestAnimationFrame(update))
  all('details').forEach(el=>el.addEventListener('toggle',()=>{measure()}))

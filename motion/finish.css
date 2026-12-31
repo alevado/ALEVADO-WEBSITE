@@ -18,28 +18,6 @@ body,#factory,.screen,html{background:var(--base);color:var(--fg)}
 #factory{transition:none}
 body{overflow-x:clip}
 html{scroll-padding-top:0}
-header,header.docked{
- top:max(env(safe-area-inset-top),18px);margin:0;left:auto;right:5vw;width:min(90vw,1650px);height:clamp(62px,4.95vw,78px);
- padding:0 13px 0 clamp(22px,2.3vw,42px);overflow:visible;
- color:var(--fg);background:var(--glass);border:1px solid var(--edge);
- box-shadow:inset 0 1px #ffffff17,0 8px 25px #0113230a;
- transition:width .48s cubic-bezier(.2,.8,.18,1),height .42s,top .45s,right .45s,padding .38s,background-color .4s
-}
-@media(min-width:1834px){header{right:calc((100vw - 1650px)/2)}}
-header .controls{gap:3px;margin-left:auto}
-header nav{margin-left:auto;gap:clamp(17px,2.25vw,44px)}
-header .logo{width:clamp(133px,11.2vw,190px);flex:none}
-header .controls button,header .controls #pause,header .controls .menu{
- height:42px;width:42px;border:1px solid transparent;border-radius:50%;background:none;color:inherit;flex:none
-}
-header .controls button svg{width:19px;height:19px;stroke-width:1.65}
-header .contactlink{margin-left:12px;border:1px solid var(--edge);color:inherit;background:#ffffff0d;white-space:nowrap}
-header .controls button:hover,header .controls #pause:hover,header .controls .menu:hover,header .controls .contactlink:hover{color:white;background:var(--paint)}
-header .controls .menu{display:none}
-header.docked{right:1.4vw;top:max(env(safe-area-inset-top),13px);padding:4px;width:187px;height:54px;background:color-mix(in srgb,var(--raised) 96%,transparent)}
-header.docked .logo,header.docked .contactlink,header.docked nav{display:none}
-header.docked .controls{margin:auto}
-header.docked .controls .menu{display:inline-flex}
 header a,header button{transition:translate .18s,scale .2s}
 #mode:hover svg{transform:rotate(45deg)}
 #palette:hover svg{transform:rotate(-22deg)}
@@ -137,22 +115,7 @@ dialog .wash{background:linear-gradient(0deg,var(--raised),transparent 20%)}
 details[open] summary svg{transform:rotate(135deg)}
 .audience:hover svg,.textbtn:hover svg{transform:translate(4px,-4px)}
 footer a:last-child:hover svg{transform:translateY(-4px)}
-@media(max-width:1100px){
- header{width:94%;right:3%;padding-left:20px}
- header nav{gap:13px}
- header .controls .contactlink{padding:10px 12px;margin-left:3px}
-}
-@media(max-width:990px){
- header nav,header .controls .contactlink{display:none}
- header .controls .menu{display:inline-flex}
- header .controls,header.docked .controls{gap:0}
- header.docked{width:178px}
-}
 @media(max-width:760px){
- header,header.docked{top:max(env(safe-area-inset-top),10px);right:4%;height:54px;padding:4px 6px 4px 15px}
- header{width:92%}
- header.docked{padding:4px;width:178px}
- header .logo{width:min(33vw,146px)}
  #factory .opening .screen{padding-top:max(82px,11.8svh)}
  #factory .chapter:not(.opening) .screen{padding-top:max(75px,9.5svh)}
  #factory .stage{width:100%;right:0;top:var(--stage-top,43%);height:var(--stage-height,43%)}
@@ -172,14 +135,7 @@ footer a:last-child:hover svg{transform:translateY(-4px)}
  #factory .directory{padding-bottom:max(10px,env(safe-area-inset-bottom))}
  .swatches{grid-template-columns:1fr}
 }
-@media(max-width:380px){
- header .controls button,header .controls #pause,header .controls .menu{width:37px;height:39px}
- header.docked{width:160px;height:48px}
- header .logo{width:31vw}
-}
 @media(max-height:620px) and (min-width:561px){
- header{height:46px;top:5px}
- header.docked{top:6px;height:45px}
  #factory .screen,#factory .chapter:not(.opening) .screen{display:grid;grid-template-columns:repeat(12,1fr);padding-block:55px 84px;align-items:center}
  #factory .intro{width:100%;grid-column:1/8}
  #factory .intro h1,#factory .intro h2{font-size:min(7.2vh,5vw);line-height:1}
@@ -224,9 +180,6 @@ header .controls #mode:hover,header .controls #palette:hover{background:var(--pa
 .economy #factory .panorama:after,.economy #factory .shaft,.economy #factory .specular{display:none}
 .economy #factory .panorama img{filter:none}
 .stage:before{content:"";position:absolute;inset:75% 15% 9%;background:radial-gradient(ellipse closest-side,#030c1980,transparent);pointer-events:none}
-header{overflow:clip}
-header:not(.docked) nav,header:not(.docked) .contactlink{animation:nav-in .48s ease both}
-@keyframes nav-in{0%,46%{opacity:0}100%{opacity:1}}
 @media(min-width:761px) and (max-width:1000px){
  .readout{padding:8px 10px;font-size:12px}
  .reading{--reach:29px}
@@ -239,12 +192,10 @@ header:not(.docked) nav,header:not(.docked) .contactlink{animation:nav-in .48s e
  #factory .reading .wire{rotate:-20deg}
 }
 /* Controls float over a single full-width photographic fade. */
-header,header.docked{overflow:visible}
 header .controls button{position:relative}
 .controls .magnified{display:grid;place-items:center;transform-origin:50% 62%}
 .controls .hint{position:absolute;top:calc(100% + 15px);white-space:nowrap;z-index:8;background:var(--raised);color:var(--fg);padding:7px 12px;font:500 13px Public;border:1px solid var(--edge);border-radius:9px;pointer-events:none;box-shadow:0 4px 20px #0002}
 .controls #menu .hint{right:0}
-header:not(.docked) .controls{flex:none}
 .still #pause .magnified svg,.still #pause .magnified{display:block}
 .still #pause .magnified{display:grid}
 #factory .chapter:not(.opening) .screen:after{
