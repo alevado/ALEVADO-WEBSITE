@@ -25,3 +25,21 @@ for(const path of ['/','/styles.css']){
  assert.match(rule?.headers.find(h=>h.key==='Cache-Control')?.value||'',/no-cache|no-store/)
 }
 console.log('PASS versioned CSS and scripts, matching public bootstrap and mandatory revalidation')
+const missing=read('404.html').toString()
+assert.match(missing,/Page not found/)
+assert.match(missing,/href="\/"/)
+for(const [,asset] of missing.matchAll(/(?:src="|url\()\/([a-zA-Z0-9._/-]+)/g))assert.ok(read(asset).length)
+const policy=headers.find(r=>r.source==='**').headers.find(h=>h.key==='Content-Security-Policy').value
+const connect=policy.split(';').find(d=>d.trim().startsWith('connect-src ')).split(/\s+/)
+for(const bundle of ['public.js','office.js']){
+ const source=read(bundle).toString()
+ if(process.argv.includes('--emulate')){
+  assert.ok(!source.includes('exchangeRecaptchaEnterpriseToken'))
+  continue
+ }
+ assert.ok(source.includes('exchangeRecaptchaEnterpriseToken'))
+ const hosts=source.match(/(?:[a-z-]+)?firebaseappcheck\.googleapis\.com/g)
+ assert.ok(hosts?.length)
+ for(const host of hosts)assert.ok(connect.includes('https://'+host),'CSP must allow the App Check SDK endpoint')
+}
+console.log('PASS recovery assets and Firebase App Check policy')
