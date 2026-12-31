@@ -2,12 +2,7 @@ import React from 'react'
 import {ArrowUp,ArrowUpRight,House,Layers,BriefcaseBusiness,GraduationCap,Users,ChartNoAxesCombined,CircleHelp,Mail,FileText} from 'lucide-react'
 import {modules} from './content'
 import {MagnificationDock} from './MagnificationDock'
-const themes=[
- ['Azure','#006abd','#64c1ff','#131518','#29323a','#f0f1f2'],
- ['Viridian','#006e60','#77dfcb','#111918','#203933','#ebf1ee'],
- ['Graphite','#435161','#d4e8f5','#141517','#35383c','#f1f2f3'],
- ['Slate','#3b5576','#bbd4eb','#181a1e','#363940','#e9ebef']
-]
+import {themes} from './themes'
 const html=document.documentElement
 function apply({theme,day}){
  if(!Number.isInteger(theme)||!themes[theme]||typeof day!=='boolean')return
@@ -57,7 +52,7 @@ function Directory({labels}){
   questions:labels.menuQuestions,contact:labels.menuContact}
  for(const item of site.custom||[])names[item.id]=item.title.replaceAll('|',' ')
  const sections=['home','modules',...site.sections.filter(id=>!site.hidden.includes(id))]
- return <div className="dock-panel" id="dock-panel" role="region" aria-label="Explore Alevado" inert>
+ return <div className="dock-panel" id="dock-panel" role="region" aria-label="Explore Alevado" hidden inert>
   <div className="dock-pane">
    <div className="dock-group">
     <h2>{labels.menuSections}</h2>
@@ -71,7 +66,7 @@ function Directory({labels}){
     </nav>
    </div>
    <div className="dock-group">
-    <h2><img src="companies/sap.svg" alt="SAP"/>{labels.menuCourses}</h2>
+    <h2><img src="companies/sap.svg" width="38" height="19" alt="SAP"/>{labels.menuCourses}</h2>
     <nav className="dock-modules" aria-label="SAP modules">
      {modules.map(([code,name],i)=><a href={'#'+code.toLowerCase()} key={code}
       aria-label={'SAP '+code+' · '+name} data-code={code} style={{'--row':i}}>
@@ -93,7 +88,7 @@ export function Dock({Logo,Links,state,labels}){
  </div>
  <MagnificationDock enabled={!state.still} items={[
  {id:'menu',label:'Menu',className:'menu',controls:'dock-panel',icon:<>
-   <span className="dock-location" aria-hidden="true"/>
+   <span className="dock-location" hidden aria-hidden="true"/>
    <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" strokeLinecap="round">
     <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
    </svg>
@@ -124,6 +119,11 @@ function directory(header,menu,wide,onClose){
   if(expanded===next)return
   expanded=next
   menu.setAttribute('aria-expanded',String(next))
+  if(next&&panel.hidden){
+   panel.hidden=false
+   // Establish the closed transform before animating the first visible frame.
+   panel.getBoundingClientRect()
+  }
   panel.inert=!next
   panel.classList.toggle('is-open',next)
   header.classList.toggle('has-panel',next)
@@ -133,6 +133,10 @@ function directory(header,menu,wide,onClose){
    if(current&&current.offsetTop+current.offsetHeight>pane.clientHeight)
     pane.scrollTop=Math.max(0,current.offsetTop-pane.clientHeight/2)
   }else{
+   // Do not clip the closing transition or hide a rapidly reopened menu.
+   Promise.allSettled(panel.getAnimations().map(a=>a.finished)).then(()=>{
+    if(!expanded)panel.hidden=true
+   })
    if(restore)menu.focus({preventScroll:true})
    onClose()
   }

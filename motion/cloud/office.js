@@ -57,12 +57,13 @@ function unpack(publicSnap,privateSnap){
 async function api(action,body){
  if(action==='logout'){message='';return signOut(auth)}
  if(action==='data')return unpack(...await Promise.all([getDocFromServer(published),getDocFromServer(privateSite)]))
- const content=validate(body.content),json=JSON.stringify(content)
+ const onlyTheme=action==='theme'
+ const content=onlyTheme?null:validate(body.content),json=JSON.stringify(content)
  if(action==='preview'){
   sessionStorage.setItem('site-preview',json)
   return {url:'/?preview'}
  }
- if(!['draft','publish'].includes(action))throw Error('Unsupported action.')
+ if(!['draft','publish','theme'].includes(action))throw Error('Unsupported action.')
  return runTransaction(db,async tx=>{
   const state=unpack(await tx.get(published),await tx.get(privateSite))
   if(state.version!==body.version)throw Error('The website has changed. Reload before publishing.')
@@ -71,9 +72,13 @@ async function api(action,body){
   if(action==='draft'){tx.set(privateSite,{draft:json,revision},{merge:true});return {revision}}
   const history=[{time:new Date().toISOString(),content:state.live},...state.history].slice(0,8)
   while(new Blob([JSON.stringify(history)]).size>700000)history.pop()
-  tx.set(privateSite,{history:JSON.stringify(history),draft:null,revision})
-  tx.set(published,{json,codes:content.modules.map(m=>m[0]),version:state.version+1})
-  return {live:content,revision,version:state.version+1,draft:null,history}
+  // An appearance change must never publish other pending edits or clear a saved draft.
+  const recolour=site=>validate({...site,theme:body.theme,day:body.day})
+  const live=onlyTheme?recolour(state.live):content
+  const draft=onlyTheme&&state.draft?recolour(state.draft):null
+  tx.set(privateSite,{history:JSON.stringify(history),draft:draft?JSON.stringify(draft):null,revision})
+  tx.set(published,{json:JSON.stringify(live),codes:live.modules.map(m=>m[0]),version:state.version+1})
+  return {live,revision,version:state.version+1,draft,history}
  })
 }
 const stages={contact:['New','Approved','Contacted','On hold','Closed'],course:['New','Approved','Contacted','Counselling','Enrolled','Completed','On hold','Closed'],project:['New','Approved','Contacted','Discovery','Proposal','Won','Lost','On hold','Closed']}

@@ -1,16 +1,33 @@
 import {validate} from '../../editor/validate.cjs'
 import {db} from './base'
 import {doc,writeBatch,Bytes,serverTimestamp,onSnapshot} from 'firebase/firestore'
+// An older HTML page may still reference the previous unversioned stylesheet.
+// Keep it in place until the matching replacement has actually loaded.
+const assets=__ASSETS__
+function matchStyles(){
+ const current=document.querySelector('link[rel="stylesheet"]')
+ if(current?.href===new URL(assets.css,location.href).href&&current.sheet)return
+ return new Promise(resolve=>{
+  const link=document.createElement('link')
+  link.rel='stylesheet'
+  link.onload=()=>{current?.remove();resolve()}
+  link.onerror=()=>{link.remove();resolve()}
+  link.href=assets.css
+  document.head.append(link)
+ })
+}
+const stylesReady=matchStyles()
 const live={submit}
 const draft=location.search==='?preview'&&parent!==window
 let started=false
-function start(site){
+async function start(site){
  if(started)return
  started=true
  window.alevado=validate(site||window.alevado)
  if(!draft)window.alevadoCloud=live
  const script=document.createElement('script')
- script.src='/motion.js'
+ await stylesReady
+ script.src=assets.motion
  document.head.append(script)
 }
 if(draft)start(JSON.parse(sessionStorage.getItem('site-preview')||'null'))

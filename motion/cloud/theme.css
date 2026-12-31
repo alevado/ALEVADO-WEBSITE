@@ -1,0 +1,58 @@
+@media(min-width:981px) and (max-height:950px){
+ .studio .dock .nav-item{min-height:34px;padding-block:7px}
+ .studio .dock .bottom{margin-top:6px;padding-top:5px}
+}
+@media(min-width:981px) and (max-height:820px){
+ .studio .dock .nav-item{min-height:30px;padding-block:4px}
+}
+@media(max-width:600px){
+ .mast .actions button:has(.lucide-history){display:none}
+}
+.site-theme{display:grid;grid-template-columns:minmax(290px,.75fr) minmax(0,1.25fr);gap:clamp(20px,3vw,48px);align-items:center;padding:clamp(18px,2.5vw,38px)}
+.theme-controls{display:grid;gap:21px;min-width:0}
+.theme-controls fieldset{border:0;margin:0;padding:0;min-width:0}
+.theme-controls legend{font-weight:650;font-size:14px;padding:0;margin-bottom:9px}
+.theme-controls p{font-size:13px;line-height:1.5;margin:0;color:var(--muted);overflow-wrap:anywhere}
+.theme-controls .current-theme{display:flex;gap:9px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.current-theme strong{display:inline-flex;gap:6px;align-items:center;background:#fff9;padding:4px 11px;border-radius:20px;color:var(--ink)}
+.current-theme strong:before{content:"";width:7px;height:7px;background:#137555;border-radius:50%}
+.palette-options,.theme-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.palette-options button{display:grid;gap:10px;justify-content:stretch;border-radius:17px;padding:10px;text-align:left;min-height:82px}
+.palette-options button[aria-pressed=true]{border-color:var(--plum);background:#fffb;box-shadow:inset 0 0 0 1px var(--plum)}
+.colour-strip{display:flex;border-radius:9px;overflow:hidden;height:30px;outline:1px solid #26131916}
+.colour-strip i{flex:1}
+.palette-options button span:last-child{display:flex;justify-content:space-between;align-items:center;min-height:18px}
+.palette-options button svg{width:16px;height:16px;color:var(--plum);stroke-width:2.5}
+.theme-modes button[aria-pressed=true]{background:var(--ink);color:white}
+.theme-publish{display:flex;gap:9px;flex-wrap:wrap}
+.theme-publish .dark{flex:1;min-height:46px}
+.site-theme button:disabled{opacity:.62;cursor:default;transform:none}
+.site-theme button:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.theme-sample{min-width:0;box-shadow:0 15px 32px -14px #30192655;border-radius:23px;overflow:hidden;background:var(--paper-tone);color:var(--type-tone);container-type:inline-size;transition:color .2s,background-color .25s}
+.sample-hero{background-size:cover;background-position:60% center;padding:5cqw 6cqw 9cqw}
+.sample-nav,.sample-nav span,.sample-actions,.sample-actions span,.sample-bottom div{display:flex;align-items:center}
+.sample-nav{border-radius:80px;justify-content:space-between;padding:2.2cqw 4cqw;background:color-mix(in srgb,var(--mid-tone) 68%,transparent);box-shadow:inset 0 0 0 1px #8884,0 2px 6px #10121612}
+.sample-nav img{width:23%}
+.sample-nav span,.sample-actions span{font-size:2.45cqw;gap:1.5cqw;font-weight:600}
+.theme-sample svg{width:2.7cqw;height:2.7cqw}
+.studio .sample-hero h3{font-size:7.4cqw;line-height:1.09;margin:15cqw 0 6cqw;color:inherit;letter-spacing:-.055em;overflow-wrap:anywhere}
+.sample-hero h3 span{display:block}
+.sample-hero h3 img{width:1.58em;display:inline;vertical-align:baseline}
+.sample-actions{gap:2cqw}
+.sample-actions span{padding:2.4cqw 3.5cqw;border-radius:50px;border:1px solid #90909080;background:var(--mid-tone)}
+.sample-actions span:first-child{background:var(--action-tone);color:white}
+.sample-bottom{padding:5cqw 6cqw;font-size:2.5cqw;line-height:1.4}
+.sample-bottom span{color:var(--detail-tone)}
+.sample-bottom div{gap:1.5cqw;flex-wrap:wrap;justify-content:space-between;margin-top:2.5cqw}
+.theme-sample p{margin:0;padding:12px 15px;background:var(--mid-tone);color:inherit;text-align:center;font-size:12px}
+@media(max-width:1100px){
+ .site-theme{grid-template-columns:minmax(0,1fr)}
+ .theme-sample{width:100%;max-width:570px;justify-self:center}
+}
+@media(max-width:600px){
+ .theme-controls{gap:15px}
+ .site-theme{padding:14px}
+ .palette-options button{min-height:65px;gap:7px;border-radius:14px;font-size:13px}
+ .colour-strip{height:20px;border-radius:6px}
+ .theme-controls h2{font-size:22px}
+}

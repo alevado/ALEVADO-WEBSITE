@@ -244,7 +244,15 @@ if(office)office.start(async()=>{
  session='authenticated';dirty=false
  store=await api('data')
  draft=structuredClone(store.draft||store.live)
- office.mount({headings,get draft(){return draft},get live(){return store.live},select(target,name){
+ office.mount({headings,async publishTheme(theme,day){
+  if(lock)throw Error('Wait until saving finishes.')
+  lock=true
+  try{
+   const result=await api('theme',{theme,day,version:store.version,revision:store.revision})
+   store=result
+   draft.theme=theme;draft.day=day
+  }finally{lock=false}
+ },get draft(){return draft},get live(){return store.live},select(target,name){
   office.target=target
   page=name
   if(target)render()

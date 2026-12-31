@@ -51,7 +51,16 @@ dialog .panorama img{animation:none;transform:none}
 #factory .chapter.opening .cinema .footage{height:114%}
 #factory .chapter .screen .intro{align-self:center}
 #factory .chapter:not(.opening) .screen .intro{align-self:start}
-#factory .chapter:not(.opening) .screen{padding-top:clamp(78px,12.8svh,145px)}
+/* Keep the title clear of the expanded dock without shifting it on scroll. */
+:root{--nav-top:max(env(safe-area-inset-top),18px);--nav-height:clamp(62px,4.95vw,78px)}
+@media(max-width:760px){
+ :root{--nav-top:max(env(safe-area-inset-top),10px);--nav-height:54px}
+}
+#factory .chapter:not(.opening) .screen{padding-top:max(min(12.8svh,145px),calc(var(--nav-top) + var(--nav-height) + 12px))}
+@media(min-width:761px) and (min-height:621px) and (max-height:760px){
+ #factory .chapter:not(.opening) .intro p{font-size:clamp(15px,2.5svh,19px);margin:1.9svh 0;line-height:1.4}
+ #factory .chapter .intro h2{font-size:min(5.13vw,8.85svh)}
+}
 #factory .chapter .intro .line>span{transform:none}
 #factory .chapter .intro h2{letter-spacing:-.048em}
 #factory .track .ticks button[aria-pressed=true]:after{transition:scale .24s ease-out}
@@ -122,7 +131,7 @@ html[data-mode=light] body .feature:is(.wine,.light,.results,.contact,.entry,.qu
 }
 @media (max-width:760px) and (min-height:621px),(max-width:560px){
  #factory .chapter .screen .intro{align-self:start}
- #factory .chapter:not(.opening) .screen{padding-top:max(74px,9.4svh)}
+ #factory .chapter:not(.opening) .screen{padding-top:max(calc(var(--nav-top) + var(--nav-height) + 12px),9.4svh)}
  #factory .chapter:is(#dbm,.chapter) .cinema .footage{height:calc(var(--film-room,42svh)*1.24 + 6svh)}
  #factory #dbm .cinema .footage{mask-image:linear-gradient(black 63%,transparent 79%)}
  #factory .track .caption button{height:38px;width:38px}
@@ -152,7 +161,6 @@ html[data-mode=light] body .feature:is(.wine,.light,.results,.contact,.entry,.qu
  .side .textbtn{font-size:12px;padding:.68em .7em}
  .journey .side{gap:12px 2px}
  .stages button{width:27px}
- #factory .chapter:not(.opening) .screen{padding-top:66px}
 }
 @media (max-height:620px) and (min-width:561px){
  #factory .chapter:not(.opening) .screen{padding-top:54px}
@@ -239,14 +247,14 @@ body.still .blueprint .dial{animation:none}
 @property --fold{syntax:"<number>";inherits:true;initial-value:0}
 .site-nav,.dock-panel{--wide:min(90vw,1650px)}
 .site-nav{
- --fold:0;--tall:clamp(62px,4.95vw,78px);
+ --fold:0;--tall:var(--nav-height);
  --compact-width:182px;--compact-height:54px;
  --shape:clamp(0,(var(--fold) - .15)/.85,1);
  --links:clamp(0,1 - var(--fold)*6,1);
  --icons:clamp(0,(var(--fold) - .42)*2.3,1);
  --surface:color-mix(in srgb,var(--raised) 59%,transparent);
  --rim:#f1f7ff42;--shadow-ink:#040b143d;
- position:fixed;z-index:20;top:max(env(safe-area-inset-top),18px);
+ position:fixed;z-index:20;top:var(--nav-top);
  right:max(env(safe-area-inset-right),(100% - var(--wide))/2);
  width:calc(var(--wide) - (var(--wide) - var(--compact-width))*var(--shape));
  height:calc(var(--tall) - (var(--tall) - var(--compact-height))*var(--shape));
@@ -312,7 +320,6 @@ html[data-mode=light] .site-nav{--surface:color-mix(in srgb,var(--paper) 72%,tra
 }
 @media(max-width:760px){
  .site-nav,.dock-panel{--wide:92vw}
- .site-nav{--tall:54px;top:max(env(safe-area-inset-top),10px)}
  .nav-wide{padding-left:16px}
  .site-nav .logo{width:min(33vw,146px)}
 }
@@ -375,10 +382,10 @@ footer>a:last-child{flex:none}
 .site-nav .controls .menu{
  width:calc(var(--compact-width) - 60px);border-radius:28px;
 }
-.site-nav .menu .magnified{display:flex;justify-content:flex-end;align-items:center;width:100%;gap:10px;padding:0 12px 0 2px}
+.site-nav .menu .magnified{display:flex;flex-flow:row nowrap;justify-content:flex-end;align-items:center;white-space:nowrap;min-width:0;width:100%;gap:10px;padding:0 12px 0 2px}
 .site-nav .menu .dock-location{display:block;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
  font:650 12px/1.5 Public,Arial,sans-serif;letter-spacing:-.02em}
-.site-nav .menu svg{flex:none}
+.site-nav .menu svg{flex:0 0 20px;display:block}
 .site-nav .menu .magnified svg{transition:scale .23s cubic-bezier(.22,.86,.33,1)}
 .site-nav .menu:is(:hover,:focus-visible) .magnified svg{scale:1.09}
 .site-nav .menu:active .magnified svg{scale:.92}
@@ -405,6 +412,7 @@ footer>a:last-child{flex:none}
 .site-nav nav a[data-current] span{opacity:0}
 .site-nav nav a[data-current]:before{content:attr(data-current);position:absolute;white-space:nowrap}
 .site-nav .contactlink[aria-current]{border-color:var(--highlight)}
+.dock-panel[hidden]{display:none!important}
 .dock-panel{
  --frost:color-mix(in srgb,var(--base) 78%,transparent);--panel-text:#f6f8fc;--panel-soft:#cad6e2;
  --seam:#ecf6ff29;--line:#ffffff42;--current:color-mix(in srgb,var(--highlight) 18%,transparent);

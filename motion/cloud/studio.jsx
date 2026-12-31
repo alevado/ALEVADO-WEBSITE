@@ -1,14 +1,15 @@
+import {WebsiteTheme} from './website-theme'
 import {Letters,blankLetter} from './letters'
 import React,{useEffect,useRef,useState,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
 import {doc,collection,query,onSnapshot,orderBy,serverTimestamp,runTransaction,limit} from 'firebase/firestore'
-import {House,ChartPie,Columns3,BriefcaseBusiness,GraduationCap,Users,ReceiptText,CalendarDays,MessageCircle,Video,Zap,Settings,Bell,ChevronLeft,ChevronRight,Search,ArrowUpRight,Plus,History,Clock,Check,Download,Menu,X,LogOut,ArrowRight,Pause,Play,Timer,Undo2,CalendarPlus,FileText,ExternalLink,ChevronDown,CheckCheck,BookOpen,CircleDollarSign,Folder,Inbox,SlidersHorizontal,Pencil,Trash2,Ellipsis,UserRound} from 'lucide-react'
+import {Palette,House,ChartPie,Columns3,BriefcaseBusiness,GraduationCap,Users,ReceiptText,CalendarDays,MessageCircle,Video,Zap,Settings,Bell,ChevronLeft,ChevronRight,Search,ArrowUpRight,Plus,History,Clock,Check,Download,Menu,X,LogOut,ArrowRight,Pause,Play,Timer,Undo2,CalendarPlus,FileText,ExternalLink,ChevronDown,CheckCheck,BookOpen,CircleDollarSign,Folder,Inbox,SlidersHorizontal,Pencil,Trash2,Ellipsis,UserRound} from 'lucide-react'
 import {dayKey,addDays,open,won,course,created,updated,summary,money,stamp,csv} from './metrics'
 const areas=[
  ['MAIN',['Dashboard',House],['Analytics',ChartPie],['Projects',Columns3]],
  ['BUSINESS',['Courses',GraduationCap],['Clients',BriefcaseBusiness],['Invoices',ReceiptText],['Letterhead',FileText]],
  ['TEAM',['Team',Users],['Schedule',CalendarDays],['Inbox',MessageCircle]],
- ['WORKSPACE',['Media',Video],['Activity',Zap],['Settings',Settings]]
+ ['WORKSPACE',['Website theme',Palette],['Media',Video],['Activity',Zap],['Settings',Settings]]
 ]
 const names=areas.flatMap(group=>group.slice(1))
 const small=['Dashboard','Analytics','Projects','Inbox','Menu']
@@ -91,8 +92,11 @@ function Trend({data,days,setDays}){
 }
 function Editor({editor,tab,setTab,courseView=false}){
  const host=useRef()
- useEffect(()=>{editor.select(host.current,tab);return ()=>editor.select(null)},[tab])
- return <section className="editor"><nav className="editor-tabs">{(courseView?['Modules','Training','Eligibility','Placements','Media']:editor.headings).map(s=><button key={s} aria-pressed={tab===s} onClick={()=>setTab(s)}>{s}</button>)}</nav><div ref={host}/></section>
+ useEffect(()=>{
+  if(tab!=='Appearance')editor.select(host.current,tab)
+  return ()=>editor.select(null)
+ },[tab])
+ return <section className="editor"><nav className="editor-tabs">{(courseView?['Modules','Training','Eligibility','Placements','Media']:editor.headings).map(s=><button key={s} aria-pressed={tab===s} onClick={()=>setTab(s)}>{s}</button>)}</nav>{tab==='Appearance'?<WebsiteTheme editor={editor}/>:<div ref={host}/>}</section>
 }
 function RecordForm({record,submit,remove}){
  const {type}=record,[label,field,day,options]=descriptors[type]
@@ -118,7 +122,7 @@ function Studio({auth,db,detail,editor,stages}){
  const [rows,setRows]=useState([]),[tasks,setTasks]=useState([]),[capacity,setCapacity]=useState(200)
  const [letter,setLetter]=useState(()=>blankLetter(editor.live))
  const [courseTab,setCourseTab]=useState('Modules')
- const [page,setPage]=useState('Dashboard'),[tab,setTab]=useState('Homepage')
+ const [page,setPage]=useState(location.hash==='#theme'?'Website theme':'Dashboard'),[tab,setTab]=useState('Homepage')
  const [panel,setPanel]=useState(null),[compact,fold]=useState(false),[days,setDays]=useState(30)
  const [moduleCode,pickModule]=useState('')
  const [search,term]=useState(''),[status,filter]=useState(''),[type,narrow]=useState(''),[at,setAt]=useState(0)
@@ -131,6 +135,7 @@ function Studio({auth,db,detail,editor,stages}){
  const close=()=>{problem('');setPanel(null)}
  const go=(name,options={})=>{
   close();chooseStage('');pickModule(options.code||'');setPage(name);filter(options.status||'');narrow(options.kind||'');term(options.search||'');setAt(0)
+  if(name==='Website theme'||location.hash==='#theme')history.replaceState(null,'',location.pathname+location.search+(name==='Website theme'?'#theme':''))
   if(name==='Courses')setCourseTab(options.board?'Enrolments':'Modules')
   if(options.tab)setTab(options.tab)
   window.scrollTo({top:0,behavior:'instant'})
@@ -261,11 +266,11 @@ function Studio({auth,db,detail,editor,stages}){
  <main className="surface">
  <header className="mast"><div><h1>{heading}</h1><p>{timeLine} · <span className={'presence '+(ready&&live==='Live'?'online':'')}>{live}</span>{dashboard?' · '+alerts.length+(alerts.length===1?' needs':' need')+' attention':''}</p></div>
  <div className="actions">
- {dashboard&&<><button onClick={()=>go('Activity')}><History/>Activity log</button><button className="dark" onClick={()=>go('Inbox')}><MessageCircle/>Open inbox</button></>}
+ {dashboard&&<><button onClick={()=>go('Activity')}><History/>Activity log</button><button onClick={()=>go('Website theme')}><Palette/>Website theme</button><button className="dark" onClick={()=>go('Inbox')}><MessageCircle/>Open inbox</button></>}
  {page==='Analytics'&&<button className="dark" onClick={exportReport}><Download/>Download report</button>}
  {page==='Invoices'&&<button onClick={invoices}><Download/>Export CSV</button>}
  {descriptors[page]&&<button className="dark" onClick={()=>add(page)}><Plus/>Add {descriptors[page][0].toLowerCase()}</button>}
- {page==='Settings'&&<a className="pill" href="/" target="_blank" rel="noopener"><ExternalLink/>View website</a>}
+ {['Website theme','Settings'].includes(page)&&<a className="pill" href="/" target="_blank" rel="noopener"><ExternalLink/>View website</a>}
  {!dashboard&&<button className="round" aria-label="Search" onClick={lookup}><Search/></button>}
  </div></header>
  {more&&<div className="range-alert">Showing the latest {capacity} enquiries. Totals and search reflect this selection.<button onClick={()=>setCapacity(n=>n+200)}>Load 200 older records</button></div>}
@@ -335,6 +340,7 @@ function Studio({auth,db,detail,editor,stages}){
  {page==='Invoices'&&<section className="pane wine total"><h2>{money(paid)}</h2><p>Invoices marked as paid · All time</p></section>}
  {descriptors[page]&&<section className="pane list">{dataset.length?dataset.map(t=><button className="log" key={t.id} onClick={()=>setPanel(t)}><i className="medal"><FileText/></i><span>{t.title}<small>{[t.day,t.time,t.memo].filter(Boolean).join(' · ')}</small></span>{t.amount!==''&&<strong>{money(t.amount)}</strong>}<i className="badge">{t.status}</i><Pencil/></button>):empty('No '+page.toLowerCase()+' entries yet.')}</section>}
  {page==='Media'&&<><div className="media-wall">{['hero','mm','sd','fico','pp','qm','ewm','vms','dbm'].map(id=><section key={id} className="pane"><video controls playsInline preload="none" poster={'/loops/'+id+'-0.webp'} src={'/loops/'+id+'.mp4'}></video><button onClick={()=>go('Settings',{tab:'Media'})}>{id==='hero'?'Homepage':id.toUpperCase()}<Pencil/></button></section>)}</div></>}
+ {page==='Website theme'&&<WebsiteTheme editor={editor}/>}
  {page==='Settings'&&<Editor {...{editor,tab,setTab}}/>}
  </div>
  </main>
