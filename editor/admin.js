@@ -138,7 +138,7 @@ function render(){
  case 'Homepage':
  add(['Company name','name',70],['Headline · use | for a line break','heading',48],['Introduction','description',145,'area',true],['Course button','course',17],['Project button','project',20],['Footer','footer',400,'area',true]);break
  case 'Labels':{
- const base={"consulting":"Implementation|Services","training":"Your Training|Journey","entry":"Who Can Join?","outcomes":"Training Outcomes","questions":"Common|Questions","employers":"Where our students work","trained":"Students trained online and in person","placed":"Students placed","finder":"Find a module","explore":"Explore SAP modules","menuModules":"Modules","menuConsulting":"Consulting","menuTraining":"Training","menuOutcomes":"Placements","menuQuestions":"FAQ","menuContact":"Contact us","menuHome":"Home"}
+ const base={"consulting":"Implementation|Services","training":"Your Training|Journey","entry":"Who Can Join?","outcomes":"Training Outcomes","questions":"Common|Questions","employers":"Where our students work","trained":"Students trained online and in person","placed":"Students placed","finder":"Find a module","explore":"Explore SAP modules","menuModules":"Modules","menuConsulting":"Consulting","menuTraining":"Training","menuOutcomes":"Placements","menuQuestions":"FAQ","menuContact":"Contact us","menuHome":"Home","writeUs":"Send a message","send":"Send enquiry","finderHint":"Choose the area you work in or want to explore.","syllabus":"Course syllabus","suits":"Who it suits","topics":"Topics and processes","mini":"Sample project","career":"Career paths","support":"Consulting services","requirements":"Prerequisites","duration":"Duration","schedule":"Schedule","fee":"Fee","tour":"Explore SAP","menuSections":"Sections","menuCourses":"Modules","contactMessage":"Message","projectInfo":"Project description","selectCourse":"Select a module","format":"Format","interest":"Modules of interest","courseLabel":"Course"}
  draft.labels={...base,...draft.labels}
  desc.textContent='Update section headings and captions. Use | to split a heading across lines.'
  for(const [key,value] of Object.entries(base))fields.append(field((key.startsWith('menu')?'Navigation · ':'')+value.replace('|',' '),draft.labels,key,key.startsWith('menu')?14:60))
@@ -150,17 +150,31 @@ function render(){
  for(const slot of slots){
  const select=node('select'),image=node('img',{alt:''})
  image.style.cssText='width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px'
- for(const id of slots)select.append(node('option',{value:id},id==='hero'?'Homepage':'SAP '+id.toUpperCase()))
- select.value=draft.films[slot]||slot
+ for(const id of ['hero','mm','sd','fico','pp','qm','ewm','vms','dbm'])select.append(node('option',{value:id},id==='hero'?'Homepage':'SAP '+id.toUpperCase()))
+ select.value=draft.films[slot]||(['hero','mm','sd','fico','pp','qm','ewm','vms','dbm'].includes(slot)?slot:'hero')
  const cover=()=>{image.src='/loops/'+select.value+'-0.webp'}
  cover();select.onchange=()=>{draft.films[slot]=select.value;cover();update()}
  fields.append(node('label',{},slot==='hero'?'Homepage':'SAP '+slot.toUpperCase(),image,select))
  }
  break}
  case 'Modules':
- desc.textContent='Edit each module’s description, four process steps and details. The video plays independently of the steps.'
- draft.modules.forEach(row=>{
- const block=div('fields')
+ desc.textContent='Edit the course page, process walkthrough and syllabus. Save a draft or preview it before publishing.'
+ if(draft.modules.length<16)fields.append(div('row',button('Add course',()=>{
+ const code=prompt('Enter a unique SAP module code, such as PM or ABAP.')?.trim().toUpperCase()
+ if(!code)return
+ if(!/^[A-Z][A-Z0-9]{1,5}$/.test(code)||draft.modules.some(m=>m[0]===code))return toast('Use a unique code of 2–6 letters or digits.')
+ draft.modules.push([code,'New course','','Plan|Prepare|Run|Review','|||','','','','','','slate',{units:[]}])
+ draft.films??={};draft.films[code.toLowerCase()]='hero'
+ update();render()
+ const item=Array.from(document.querySelectorAll('.work details')).at(-1)
+ item.open=true;item.querySelector('input').focus()
+ },'primary')))
+ draft.modules.forEach((row,index)=>{
+ const block=div('fields'),info=row[11]??={units:[]}
+ const redraw=()=>{update();render();const d=document.querySelectorAll('.work details')[draft.modules.indexOf(row)];if(d)d.open=true}
+ block.append(div('row',node('strong',{},'SAP '+row[0]),...moves(draft.modules,index),draft.modules.length>1?button('Remove course',()=>ask('Remove SAP '+row[0]+'?', 'This removes it from the draft, including the module tour and enquiry options. Existing enquiries will remain.',()=>{
+ draft.modules.splice(index,1);update();render()
+ },'Remove'),'remove'):null))
  ;['','Module name','Overview','Step names','Step captions','Audience','Topics and processes','Mini-project','Career paths','Consulting services'].forEach((label,j)=>{
  if(!j)return
  if(j===3||j===4){
@@ -171,7 +185,21 @@ function render(){
  })
  }else block.append(field(label,row,j,j===1?45:j===2?145:450,j===1?'text':'area',true))
  })
- fields.append(node('details',{},node('summary',{},row[0]+' · '+row[1]),block))
+ for(const [key,label,n] of [['area','Module finder label',60],['duration','Duration',90],['schedule','Schedule and format',150],['fee','Fee and currency',90],['requirements','Prerequisites',400]]){
+ info[key]??=''
+ block.append(field(label+' (optional)',info,key,n,n>150?'area':'text',n>150))
+ }
+ block.append(div('row',node('strong',{},'Detailed syllabus'),info.units.length<24?button('Add unit',()=>{
+ info.units.push(['','']);redraw()
+ const inputs=document.querySelectorAll('.work details[open] input')
+ inputs[inputs.length-1]?.focus()
+ }):null))
+ info.units.forEach((unit,n)=>{
+ const move=d=>{info.units.splice(n+d,0,info.units.splice(n,1)[0]);redraw()}
+ block.append(div('row',node('strong',{},'Unit '+(n+1)),n?button('Earlier',()=>move(-1)):null,n<info.units.length-1?button('Later',()=>move(1)):null,button('Remove unit',()=>{info.units.splice(n,1);redraw()})),
+ field('Unit title',unit,0,100,'text',true),field('Learning objectives and practical work',unit,1,600,'area',true))
+ })
+ fields.append(node('details',{className:'course-edit'},node('summary',{},row[0]+' · '+row[1]),block))
  });break
  case 'Consulting':case 'Training':case 'FAQs':case 'Eligibility':
  list(fields,({Consulting:'services',Training:'lessons',FAQs:'faq',Eligibility:'audience'})[page],page==='FAQs'?['Question','Answer']:['Title','Description'],[120,600]);break
@@ -216,7 +244,7 @@ if(office)office.start(async()=>{
  session='authenticated';dirty=false
  store=await api('data')
  draft=structuredClone(store.draft||store.live)
- office.mount({headings,select(target,name){
+ office.mount({headings,get draft(){return draft},get live(){return store.live},select(target,name){
   office.target=target
   page=name
   if(target)render()

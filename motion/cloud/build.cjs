@@ -25,7 +25,8 @@ for(const file of ['office','public']){
 write('index.html',read('motion/web-loop/index.html').replace('<meta name="robots" content="noindex,nofollow">','').replace('<head>','<head><link rel="preload" href="/motion.js" as="script">').replace('src="motion.js"','src="public.js"'))
 write('styles.css',read('motion/web-loop/styles.css')+'\ndialog output{overflow-wrap:anywhere;line-height:1.6}dialog form>p{grid-column:1/-1}dialog form select[multiple]{min-height:11em}')
 write('admin.html',read('editor/admin.html').replace('Site editor','Admin').replace('<script defer src="/admin.js">','<meta name="robots" content="noindex,nofollow"><script defer src="/site.js"></script><script defer src="/office.js"></script><script defer src="/admin.js">'))
-write('admin.css',read('editor/admin.css').replace('url(/font)','url(/fonts/manrope-latin-wght-normal.woff2)').replaceAll('url(/logo)','url(/brand/alevado.svg)')+read('motion/cloud/inbox.css')+read('motion/cloud/studio.css'))
+write('admin.css',read('editor/admin.css').replace('url(/font)','url(/fonts/manrope-latin-wght-normal.woff2)').replaceAll('url(/logo)','url(/brand/alevado.svg)')+read('motion/cloud/inbox.css')+read('motion/cloud/studio.css')+read('motion/cloud/correspondence.css'))
+for(const file of ['pdfmake.min.js','vfs_fonts.js'])write(file,fs.readFileSync(path.join(root,'motion/node_modules/pdfmake/build',file)))
 write('lounge.webp',fs.readFileSync(path.join(__dirname,'lounge.webp')))
 if(emulator){
  const cfg=JSON.parse(read('firebase.json'))

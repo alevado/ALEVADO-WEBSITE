@@ -23,4 +23,10 @@ for(const invalid of [
  {theme:9},
  {placed:original.trained+1}
 ]) assert.throws(()=>validate({...next,...invalid}))
+const extraCourse=['PM','Plant Maintenance',...original.modules[0].slice(2,11),{units:[['Orders','Plan and release a maintenance order.']]}]
+const courseSite=validate({...original,modules:[extraCourse,...original.modules.slice(1)]})
+assert.equal(courseSite.films.pm,'hero')
+assert.equal(courseSite.modules[0][11].units.length,1)
+for(const modules of [[],[extraCourse,extraCourse],[['HOME',...extraCourse.slice(1)]],[['../',...extraCourse.slice(1)]]])
+ assert.throws(()=>validate({...original,modules}))
 console.log('PASS existing content migration, custom sections, labels, media, contact links, counts and theme validation')

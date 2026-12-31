@@ -8,7 +8,8 @@ import {Employers} from './InfiniteSlider'
 import {modules,faq} from './content'
 import {ArrowUpRight,ArrowDown,ArrowUp,ArrowRight,ArrowLeft,Phone,Mail,MapPin,Clock,MessageCircle,ExternalLink,X,Play,Pause,Plus} from 'lucide-react'
 const site=window.alevado
-const labels={...{"consulting":"Implementation|Services","training":"Your Training|Journey","entry":"Who Can Join?","outcomes":"Training Outcomes","questions":"Common|Questions","employers":"Where our students work","trained":"Students trained online and in person","placed":"Students placed","finder":"Find a module","explore":"Explore SAP modules","menuModules":"Modules","menuConsulting":"Consulting","menuTraining":"Training","menuOutcomes":"Placements","menuQuestions":"FAQ","menuContact":"Contact us","menuHome":"Home"},...site.labels}
+const labels={...{"consulting":"Implementation|Services","training":"Your Training|Journey","entry":"Who Can Join?","outcomes":"Training Outcomes","questions":"Common|Questions","employers":"Where our students work","trained":"Students trained online and in person","placed":"Students placed","finder":"Find a module","explore":"Explore SAP modules","menuModules":"Modules","menuConsulting":"Consulting","menuTraining":"Training","menuOutcomes":"Placements","menuQuestions":"FAQ","menuContact":"Contact us","menuHome":"Home","writeUs":"Send a message","send":"Send enquiry","finderHint":"Choose the area you work in or want to explore.","syllabus":"Course syllabus","suits":"Who it suits","topics":"Topics and processes","mini":"Sample project","career":"Career paths","support":"Consulting services","requirements":"Prerequisites","duration":"Duration","schedule":"Schedule","fee":"Fee","tour":"Explore SAP","menuSections":"Sections","menuCourses":"Modules","contactMessage":"Message","projectInfo":"Project description","selectCourse":"Select a module","format":"Format","interest":"Modules of interest","courseLabel":"Course"},...site.labels}
+const firstCode=modules[0][0].toLowerCase()
 const poster=id=>still(site.films?.[id]||id)
 const number=value=>value.replace(/[^+0-9]/g,'')
 const tel='tel:'+number(site.phone)
@@ -30,7 +31,7 @@ function Photo({i}){
 }
 // A local vector drawing covers the brief interval before either media asset arrives.
 function Blueprint({id}){
- const Glyph=icons[modules.findIndex(m=>m[0].toLowerCase()===id)]||Cog
+ const Glyph=symbol(id.toUpperCase())
  return <div className="blueprint">
   <svg className="dial" viewBox="0 0 300 300" fill="none" stroke="currentColor" strokeWidth=".65">
    <circle cx="150" cy="150" r="144" strokeDasharray="1 2.77" strokeWidth="5"/>
@@ -72,23 +73,26 @@ function modal(title,body){
  requestAnimationFrame(()=>area.querySelector('button')?.focus())
 }
 function detail(i){
- const m=modules[i]
- modal(<><Mark/> {m[0]}</>,<><Photo i={i}/><h3>{m[1]}</h3><p>{m[2]}</p><dl>{['Who it suits','Topics and processes','Sample project','Career paths','Consulting services'].map((v,j)=><React.Fragment key={v}><dt>{v}</dt><dd>{m[5+j]}</dd></React.Fragment>)}</dl><Paths code={m[0]}/></>)
+ const m=modules[i],info=m[11]||{}
+ modal(<><Mark/> {m[0]}</>,<><Photo i={i}/><h3>{m[1]}</h3><p>{m[2]}</p><dl>{[labels.suits,labels.topics,labels.mini,labels.career,labels.support].map((v,j)=><React.Fragment key={v}><dt>{v}</dt><dd>{m[5+j]}</dd></React.Fragment>)}{[[labels.requirements,info.requirements],[labels.duration,info.duration],[labels.schedule,info.schedule],[labels.fee,info.fee]].filter(([,v])=>v).map(([key,v])=><React.Fragment key={key+v}><dt>{key}</dt><dd>{v}</dd></React.Fragment>)}</dl>
+ {info.units?.length>0&&<div className="syllabus"><h3>{labels.syllabus}</h3>{info.units.map(([name,work],j)=><details key={j}><summary>{j+1}. {name}</summary><p>{work}</p></details>)}</div>}
+ <Paths code={m[0]}/></>)
 }
 function enquiryForm(business,code){
- const fields=business?['Company','Contact person','Work email','Phone','Project type','Timeline']:['Name','Phone','Email','Background','Preferred time']
+ const contact=business==='contact'
+ const fields=contact?['Name','Email','Phone','Subject']:business?['Company','Contact person','Work email','Phone','Project type','Timeline']:['Name','Phone','Email','Background','Preferred time']
  const live=!!window.alevadoCloud
  return <form onSubmit={e=>{e.preventDefault();if(live)return window.alevadoCloud.submit(e.currentTarget,business);e.currentTarget.querySelector('output').textContent='Your details are complete. Nothing was sent or saved. Contact us at '+textLink+'.'}}>
  {live?<p>We’ll use these details to respond to your enquiry. Contact us at <a href={href}>{textLink}</a> to request a correction or deletion.</p>:<p>This preview checks your details on this device. To send an enquiry, contact {site.name} at <a href={href}>{textLink}</a>.</p>}
  {fields.map(k=><label key={k}>{k}<input required name={k} type={k.toLowerCase().includes('email')?'email':k==='Phone'?'tel':'text'} maxLength={k==='Phone'?28:k==='Background'?400:k.includes('mail')?200:100} minLength={k==='Phone'?7:2}/></label>)}
- {!business&&<label>Format<select name="format" required defaultValue=""><option value="">Select format</option><option>Online</option><option>In person</option></select></label>}
- <label className="wide">{business?'Modules of interest':'Course'}<select name="modules" multiple={business} required defaultValue={business?(code?[code]:[]):code||''}>{!business&&<option value="">Select a module</option>}{modules.map(([id,name])=><option key={id} value={id}>{id} — {name}</option>)}</select></label>
- {business&&<><label className="wide">Project description<textarea name="description" rows="4" maxLength={4000} required/></label><label className="wide">Project brief (optional PDF, up to 750 KiB)<input name="brief" type="file" accept="application/pdf"/></label></>}
- <label className="wide"><input name="consent" type="checkbox" required/> I agree that Alevado may contact me about this enquiry.</label><button type="submit" className="filled wide">{live?'Send enquiry':'Check details'} <ArrowRight/></button><output className="wide" role="status"/></form>
+ {!business&&<label>{labels.format}<select name="format" required defaultValue=""><option value="">Select format</option><option>Online</option><option>In person</option></select></label>}
+ {contact?<label className="wide">{labels.contactMessage}<textarea name="description" rows="5" required maxLength={4000}/></label>:<label className="wide">{business?labels.interest:labels.courseLabel}<select name="modules" multiple={business} required defaultValue={business?(code?[code]:[]):code||''}>{!business&&<option value="">{labels.selectCourse}</option>}{modules.map(([id,name])=><option key={id} value={id}>{id} — {name}</option>)}</select></label>}
+ {business&&!contact&&<><label className="wide">{labels.projectInfo}<textarea name="description" rows="4" maxLength={4000} required/></label><label className="wide">Project brief (optional PDF, up to 750 KiB)<input name="brief" type="file" accept="application/pdf"/></label></>}
+ <label className="wide"><input name="consent" type="checkbox" required/> I agree that Alevado may contact me about this enquiry.</label><button type="submit" className="filled wide">{live?labels.send:'Check details'} <ArrowRight/></button><output className="wide" role="status"/></form>
 }
 function enquire(b,code){modal(b?site.project:site.course,enquiryForm(b,code))}
-const nav=[[labels.menuModules,'mm'],[labels.menuConsulting,'consulting'],[labels.menuTraining,'training'],[labels.menuOutcomes,'outcomes'],[labels.menuQuestions,'questions']]
-function Links(){return nav.filter(([,id])=>!site.hidden.includes(id)).map(([name,id])=><a key={id} href={'#'+id}>{id==='mm'?<span>{name}</span>:name}</a>)}
+const nav=[[labels.menuModules,firstCode],[labels.menuConsulting,'consulting'],[labels.menuTraining,'training'],[labels.menuOutcomes,'outcomes'],[labels.menuQuestions,'questions']]
+function Links(){return nav.filter(([,id])=>!site.hidden.includes(id)).map(([name,id])=><a key={id} href={'#'+id} data-tour={id===firstCode?'true':undefined}>{id===firstCode?<span>{name}</span>:name}</a>)}
 function jump(i,k){
  const section=all('.chapter')[i+1]
  const top=section.offsetTop+q('#factory').offsetTop
@@ -98,23 +102,23 @@ function Chapter({m,i}){
  const names=m[3].split('|')
  return <section className="chapter" id={m[0].toLowerCase()}><div className="strip"><div className="screen">
  <Film id={m[0].toLowerCase()}/><div className="intro">
- <div className="identity"><Mark/><span className="tag">{m[0]}</span><span className="count">0{i+1} / 08</span></div><h2>{title(m[0]==='FICO'?m[1].replace(' ','|').replace(' and ','|and '):['VMS','DBM','EWM'].includes(m[0])?m[1].split(' ').join('|'):m[1].replace(' ','|'))}</h2>
- <p>{m[2]}</p><div className="process-actions"><button className="textbtn" onClick={()=>detail(i)}>Explore SAP {m[0]} <ArrowUpRight/></button>
+ <div className="identity"><Mark/><span className="tag">{m[0]}</span><span className="count">{String(i+1).padStart(2,'0')} / {String(modules.length).padStart(2,'0')}</span></div><h2>{title(m[0]==='FICO'?m[1].replace(' ','|').replace(' and ','|and '):['VMS','DBM','EWM'].includes(m[0])?m[1].split(' ').join('|'):m[1].replace(' ','|'))}</h2>
+ <p>{m[2]}</p><div className="process-actions"><button className="textbtn" onClick={()=>detail(i)}>{labels.tour} {m[0]} <ArrowUpRight/></button>
  <button className="film-toggle" data-playing={!state.still}><Play/><Pause/><span>Pause video</span></button></div>
  </div><div className="track" role="group" aria-label={m[0]+' process'}><div className="ticks">{names.map((s,j)=><button key={j} onClick={()=>jump(i,j)} onKeyDown={e=>{const next=({ArrowRight:j+1,ArrowLeft:j-1,End:3,Home:0})[e.key];if(next>=0&&next<4){e.preventDefault();e.currentTarget.parentElement.children[next].focus({preventScroll:true});jump(i,next)}}}>{s}</button>)}</div><div className="rule"><i/></div>
  <div className="caption"><b className="position"><em>01</em> / 04</b><span>{m[4].split('|')[0]}</span><button aria-label="Next process step" onClick={e=>{const k=e.currentTarget.closest(".chapter").phase??0;if(k===3)document.getElementById(modules[i+1]?.[0].toLowerCase()||site.sections.find(id=>!site.hidden.includes(id))).scrollIntoView({behavior:state.still?'instant':'smooth'});else jump(i,k+1)}}><ArrowRight/></button><button className="prior" aria-label="Previous process step" onClick={e=>{const k=e.currentTarget.closest(".chapter").phase??0;if(k)jump(i,k-1);else if(i)jump(i-1,3);else document.getElementById('home').scrollIntoView({behavior:state.still?'instant':'smooth'})}}><ArrowLeft/></button></div>
  </div></div></div></section>
 }
 const {services,lessons}=site
-const icons=[Package,Truck,ChartNoAxesCombined,Cog,ScanLine,Warehouse,Car,Wrench]
+const symbol=code=>({MM:Package,SD:Truck,FICO:ChartNoAxesCombined,PP:Cog,QM:ScanLine,EWM:Warehouse,VMS:Car,DBM:Wrench})[code]||BookOpen
 function Orbit(){
  return <nav className="orbit" aria-label="Explore SAP modules">
   <div className="orb-centre">
    <Wordmark/>
   </div>
   <div className="orb-band">{modules.map(([code,name],i)=>{
-   const Icon=icons[i]
-   return <a key={code} href={'#'+code.toLowerCase()} title={name} aria-label={name} style={{'--phase':-i*6+'s'}}><span><Icon/>{code}</span></a>
+   const Icon=symbol(code)
+   return <a key={code} href={'#'+code.toLowerCase()} title={name} aria-label={name} style={{'--phase':-i*48/modules.length+'s'}}><span><Icon/>{code}</span></a>
   })}</div>
  </nav>
 }
@@ -135,6 +139,7 @@ function Journey({business}){
 function Contact(){
  return <section className="contact feature" id="contact"><Orbit/><h2><Mark/>{title(site.contact)}</h2><Paths/>
  <address>
+ <button className="write-us" onClick={()=>modal(labels.writeUs,enquiryForm('contact'))}><MessageCircle/>{labels.writeUs}</button>
  {site.phone&&<a href={tel}><Phone/>{site.phone}</a>}
  {site.email&&<a href={'mailto:'+site.email}><Mail/>{site.email}</a>}
  {site.linkedin&&<a href={site.linkedin} target="_blank" rel="noopener noreferrer"><ExternalLink/>LinkedIn</a>}
@@ -144,11 +149,11 @@ function Contact(){
  </address></section>
 }
 function findModule(){
- const areas=['Procurement','Sales','Finance','Manufacturing','Quality control','Warehousing','Vehicle distribution','Dealership services']
- modal('Find a Module',<><p>Choose the area you work in or want to explore.</p>
+ const areas={MM:'Procurement',SD:'Sales',FICO:'Finance',PP:'Manufacturing',QM:'Quality control',EWM:'Warehousing',VMS:'Vehicle distribution',DBM:'Dealership services'}
+ modal(labels.finder,<><p>{labels.finderHint}</p>
  <div className="finder">{modules.map(([code,name],i)=>{
- const Icon=icons[i]
- return <button key={code} onClick={()=>detail(i)} title={name}><Icon/>{areas[i]} <span>{code}</span><ArrowUpRight/></button>
+ const Icon=symbol(code)
+ return <button key={code} onClick={()=>detail(i)} title={name}><Icon/>{modules[i][11]?.area||areas[code]||name} <span>{code}</span><ArrowUpRight/></button>
  })}</div></>)
 }
 function After(){
@@ -178,7 +183,7 @@ function App(){
  <section className="chapter opening" id="home"><div className="strip"><div className="screen">
  <Film/>
  <div className="intro"><h1>{title(site.heading)}</h1><p>{site.description}</p><Paths/></div>
- <div className="directory"><a href="#mm">{labels.explore} <ArrowDown/></a><div>{modules.map(m=><a key={m[0]} href={'#'+m[0].toLowerCase()}>{m[0]}</a>)}</div></div>
+ <div className="directory"><a href={'#'+firstCode}>{labels.explore} <ArrowDown/></a><div>{modules.map(m=><a key={m[0]} href={'#'+m[0].toLowerCase()}>{m[0]}</a>)}</div></div>
  </div></div></section>
  {modules.map((m,i)=><Chapter key={m[0]} m={m} i={i}/>)}
  </div><After/></main>

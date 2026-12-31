@@ -1,3 +1,4 @@
+import {correspondence} from './mail'
 import {mountStudio} from './studio.jsx'
 import {app,db} from './base'
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,browserSessionPersistence,setPersistence,connectAuthEmulator} from 'firebase/auth'
@@ -71,22 +72,22 @@ async function api(action,body){
   const history=[{time:new Date().toISOString(),content:state.live},...state.history].slice(0,8)
   while(new Blob([JSON.stringify(history)]).size>700000)history.pop()
   tx.set(privateSite,{history:JSON.stringify(history),draft:null,revision})
-  tx.set(published,{json,version:state.version+1})
+  tx.set(published,{json,codes:content.modules.map(m=>m[0]),version:state.version+1})
   return {live:content,revision,version:state.version+1,draft:null,history}
  })
 }
-const stages={course:['New','Contacted','Counselling','Enrolled','Completed','On hold','Closed'],project:['New','Contacted','Discovery','Proposal','Won','Lost','On hold','Closed']}
+const stages={contact:['New','Approved','Contacted','On hold','Closed'],course:['New','Approved','Contacted','Counselling','Enrolled','Completed','On hold','Closed'],project:['New','Approved','Contacted','Discovery','Proposal','Won','Lost','On hold','Closed']}
 const date=t=>t?.toDate().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})||'Pending'
 function options(values){
  const sel=el('select')
  for(const value of values)sel.add(new Option(value,value))
  return sel
 }
-function detail(item){
+function detail(item,write,site){
  const {id,kind}=item
  const ref=doc(db,'enquiries',id),brief=doc(db,'briefs',id)
  const head=el('div','','row')
- head.append(el('strong',kind==='project'?'Project enquiry':'Course enquiry'),btn('Close',()=>sheet.close()))
+ head.append(el('strong',kind==='contact'?'Incoming message':kind==='project'?'Project enquiry':'Course enquiry'),btn('Close',()=>sheet.close()))
  const dl=el('dl'),notify=el('p','','feedback')
  const field=(title,value)=>{
   if(value==null||value==='')return
@@ -94,7 +95,7 @@ function detail(item){
  }
  field('Reference',id);field('Received',date(item.createdAt))
  field('Company',item.company);field('Contact',item.name);field('Email',item.email);field('Phone',item.phone)
- field('Modules',item.modules.join(', '));field('Format',item.format);field('Background',item.background);field('Preferred time',item.preferredTime)
+ field('Subject',item.subject);field('Modules',item.modules.join(', '));field('Format',item.format);field('Background',item.background);field('Preferred time',item.preferredTime)
  field('Project type',item.projectType);field('Timeline',item.timeline);field('Description',item.description);field('Consent',item.consent?'Contact permitted':'No')
  if(item.updatedBy)field('Last updated',item.updatedBy+' · '+date(item.updatedAt))
  sheet.className='record'
@@ -141,7 +142,11 @@ function detail(item){
   catch{notify.textContent='Could not delete the enquiry.'}
  },'remove')
  const actions=el('div','','row');actions.append(save,remove)
+ const letter=btn('Create letter',()=>{sheet.close();write(item)})
+ actions.insertBefore(letter,remove)
  panel.append(controls,notify,actions)
+ const fields=()=>({status:status.value,notes:notes.value,assignee:owner.value,followUp:follow.value})
+ panel.append(correspondence({db,auth,item,ref,fields,site,sheet}))
  sheet.showModal();sheet.scrollTop=0
 }
 

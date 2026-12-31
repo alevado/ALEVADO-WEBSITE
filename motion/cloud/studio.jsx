@@ -1,3 +1,4 @@
+import {Letters,blankLetter} from './letters'
 import React,{useEffect,useRef,useState,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
 import {doc,collection,query,onSnapshot,orderBy,serverTimestamp,runTransaction,limit} from 'firebase/firestore'
@@ -5,7 +6,7 @@ import {House,ChartPie,Columns3,BriefcaseBusiness,GraduationCap,Users,ReceiptTex
 import {dayKey,addDays,open,won,course,created,updated,summary,money,stamp,csv} from './metrics'
 const areas=[
  ['MAIN',['Dashboard',House],['Analytics',ChartPie],['Projects',Columns3]],
- ['BUSINESS',['Courses',GraduationCap],['Clients',BriefcaseBusiness],['Invoices',ReceiptText]],
+ ['BUSINESS',['Courses',GraduationCap],['Clients',BriefcaseBusiness],['Invoices',ReceiptText],['Letterhead',FileText]],
  ['TEAM',['Team',Users],['Schedule',CalendarDays],['Inbox',MessageCircle]],
  ['WORKSPACE',['Media',Video],['Activity',Zap],['Settings',Settings]]
 ]
@@ -88,10 +89,10 @@ function Trend({data,days,setDays}){
  <div className="legend"><i/>Courses<i/>Projects</div>
  <div className="bars" key={days}>{points.map(p=><div key={p.label} title={p.a+' courses, '+p.b+' projects'}><strong>{p.a+p.b}</strong><b style={{height:p.a*83/max+'%'}}/><b style={{height:p.b*83/max+'%'}}/><small>{p.label}</small></div>)}</div></section>
 }
-function Editor({editor,tab,setTab}){
+function Editor({editor,tab,setTab,courseView=false}){
  const host=useRef()
  useEffect(()=>{editor.select(host.current,tab);return ()=>editor.select(null)},[tab])
- return <section className="editor"><nav className="editor-tabs">{editor.headings.map(s=><button key={s} aria-pressed={tab===s} onClick={()=>setTab(s)}>{s}</button>)}</nav><div ref={host}/></section>
+ return <section className="editor"><nav className="editor-tabs">{(courseView?['Modules','Training','Eligibility','Placements','Media']:editor.headings).map(s=><button key={s} aria-pressed={tab===s} onClick={()=>setTab(s)}>{s}</button>)}</nav><div ref={host}/></section>
 }
 function RecordForm({record,submit,remove}){
  const {type}=record,[label,field,day,options]=descriptors[type]
@@ -115,8 +116,11 @@ function RecordForm({record,submit,remove}){
 
 function Studio({auth,db,detail,editor,stages}){
  const [rows,setRows]=useState([]),[tasks,setTasks]=useState([]),[capacity,setCapacity]=useState(200)
+ const [letter,setLetter]=useState(()=>blankLetter(editor.live))
+ const [courseTab,setCourseTab]=useState('Modules')
  const [page,setPage]=useState('Dashboard'),[tab,setTab]=useState('Homepage')
  const [panel,setPanel]=useState(null),[compact,fold]=useState(false),[days,setDays]=useState(30)
+ const [moduleCode,pickModule]=useState('')
  const [search,term]=useState(''),[status,filter]=useState(''),[type,narrow]=useState(''),[at,setAt]=useState(0)
  const [live,state]=useState('Connecting'),[ready,connected]=useState(false),[more,canLoad]=useState(false)
  const [saveError,problem]=useState('')
@@ -126,7 +130,8 @@ function Studio({auth,db,detail,editor,stages}){
  const message=(text,undo)=>tell({text,undo})
  const close=()=>{problem('');setPanel(null)}
  const go=(name,options={})=>{
-  close();chooseStage('');setPage(name);filter(options.status||'');narrow(options.kind||'');term(options.search||'');setAt(0)
+  close();chooseStage('');pickModule(options.code||'');setPage(name);filter(options.status||'');narrow(options.kind||'');term(options.search||'');setAt(0)
+  if(name==='Courses')setCourseTab(options.board?'Enrolments':'Modules')
   if(options.tab)setTab(options.tab)
   window.scrollTo({top:0,behavior:'instant'})
  }
@@ -191,8 +196,11 @@ function Studio({auth,db,detail,editor,stages}){
   }catch(e){(panel?problem:message)(e.message==='conflict'?'Another administrator edited this entry. Reopen it to continue.':'Unable to save. Check your connection.')}
  }
  const add=type=>setPanel({type,day:type==='Team'?'':dayKey(date),time:'',memo:'',title:'',status:descriptors[type][3][0],amount:''})
- const openRow=row=>{close();detail(row)}
- const events=[...rows.filter(r=>r.followUp&&open(r)).map(r=>({id:r.id,day:r.followUp,time:'',title:r.company||r.name,label:r.modules.join(', ')+' · '+r.status,select:()=>openRow(r)})),
+ const openRow=row=>{close();detail(row,item=>{
+  if((letter.body||letter.image)&&!confirm('Replace the current letter draft and clear its signature?'))return
+  setLetter(blankLetter(editor.live,item));go('Letterhead')
+ },editor.live)}
+ const events=[...rows.filter(r=>r.followUp&&open(r)).map(r=>({id:r.id,day:r.followUp,time:'',title:r.company||r.name,label:(r.subject||r.modules.join(', '))+' · '+r.status,select:()=>openRow(r)})),
  ...tasks.filter(r=>r.day&&['Planned','Sent','Overdue'].includes(r.status)).map(r=>({...r,label:r.type==='Invoices'?'Invoice due':r.memo||'Meeting',select:()=>setPanel(r)}))]
  const metrics=useMemo(()=>summary(rows,days,now),[rows,days,now])
  const period=rows.filter(r=>dayKey(created(r))>=metrics.dates[0])
@@ -202,7 +210,7 @@ function Studio({auth,db,detail,editor,stages}){
  const team=tasks.filter(t=>t.type==='Team')
  const activity=[...rows.map(r=>({id:r.id,label:r.company||r.name,info:r.updatedAt?'Stage · '+r.status:'New '+r.kind+' enquiry',when:updated(r),open:()=>openRow(r)})),...tasks.map(t=>({id:t.id,label:t.title,info:t.type+' · '+t.status,when:updated(t),open:()=>setPanel(t)}))].sort((a,b)=>b.when-a.when)
  const exportReport=()=>csv('alevado-enquiries',[['Date','Enquiries','Courses','Projects','Conversions'],...metrics.dates.map(key=>[key,...metrics.buckets[key]])])
- const inspect=i=>{setPanel({filter:r=>[true,course(r),!course(r),won(r)][i],label:['Enquiries','Courses','Projects','Conversions'][i]+' · '+days+' days'})}
+ const inspect=i=>{setPanel({filter:r=>[true,course(r),r.kind==='project',won(r)][i],label:['Enquiries','Courses','Projects','Conversions'][i]+' · '+days+' days'})}
  function flipTimer(){
   if(timer){setTimer(0);setPanel({type:'Schedule',day:dayKey(new Date(timer)),time:new Date(timer).toTimeString().slice(0,5),title:'Work session',status:'Done',memo:'Duration '+duration,amount:''})}
   else{elapsed(0);setTimer(Date.now())}
@@ -211,7 +219,7 @@ function Studio({auth,db,detail,editor,stages}){
  const heading=page==='Dashboard'?'Good '+(now.getHours()<12?'morning':now.getHours()<17?'afternoon':'evening')+', '+(admin.displayName?.split(' ')[0]||'Alevado'):page
  const tools=[
   [BriefcaseBusiness,'Project board','Review implementation requests',()=>go('Projects')],
-  [GraduationCap,'Course enquiries','Review training requests',()=>go('Courses')],
+  [GraduationCap,'Course enquiries','Review training requests',()=>go('Courses',{board:true})],
   [CalendarPlus,'Add event','Set a date and time',()=>add('Schedule')],
   [Clock,timer?'Stop timer':'Start timer',timer?duration:'Track a work session',flipTimer],
   [Pencil,'Edit website','Preview and publish changes',()=>go('Settings',{tab:'Homepage'})],
@@ -225,18 +233,18 @@ function Studio({auth,db,detail,editor,stages}){
  <button className="ask" aria-label="Search workspace" onClick={lookup}><i/><span>Search workspace</span><kbd>⌘K</kbd></button>
  {areas.map(([title,...links])=><div className="navgroup" key={title}><small>{title}</small>{links.map(navButton)}</div>)}
  <div className="bottom">{navButton(['Notifications',Bell])}{identity}</div></>
- const itemButton=r=><button key={r.id} className="lead" onClick={()=>openRow(r)}><span><strong>{r.company||r.name}</strong><small>{r.company?r.name:r.email}</small></span><span>{course(r)?'Course':'Project'}<small>{r.modules.join(' · ')}</small></span><span>{stamp(created(r))}<small>{r.followUp?'Due '+r.followUp:r.assignee||'Unassigned'}</small></span><i className={'badge '+(r.status==='New'?'new':'')}>{r.status}</i></button>
+ const itemButton=r=><button key={r.id} className="lead" onClick={()=>openRow(r)}><span><strong>{r.company||r.name}</strong><small>{r.company?r.name:r.email}</small></span><span>{r.kind==='contact'?'Message':course(r)?'Course':'Project'}<small>{r.subject||r.modules.join(' · ')}{r.reply?' · '+r.reply.state:''}</small></span><span>{stamp(created(r))}<small>{r.followUp?'Due '+r.followUp:r.assignee||'Unassigned'}</small></span><i className={'badge '+(r.status==='New'?'new':'')}>{r.status}</i></button>
  const empty=text=><div className="empty"><Inbox/>{text}</div>
  const cal=full=><Calendar {...{events,date,select,full}} show={()=>go('Schedule')} create={()=>add('Schedule')}/>
  const kpis=<Kpis data={metrics} inspect={inspect}/>
  const activityList=items=><section className="pane list">{items.length?items.map(r=><button key={r.id} className="log" onClick={r.open}><i className="medal"><Zap/></i><span>{r.label}<small>{r.info}</small></span><small>{stamp(r.when)}</small><ArrowUpRight/></button>):empty('Activity will appear when the first record arrives.')}</section>
- const optionsFilter=Array.from(new Set([...stages.course,...stages.project]))
- const matches=(r,q=search)=>[r.name,r.phone,r.email,r.company,r.assignee,r.id,r.status,r.modules.join(' ')].join(' ').toLowerCase().includes(q.toLowerCase().trim())
- const result=rows.filter(r=>matches(r)&&(!type||r.kind===type)&&(!status||r.status===status))
+ const optionsFilter=Array.from(new Set([...stages.course,...stages.project,...stages.contact]))
+ const matches=(r,q=search)=>[r.name,r.phone,r.email,r.company,r.assignee,r.subject,r.description,r.background,r.id,r.status,r.reply?.state,r.modules.join(' ')].join(' ').toLowerCase().includes(q.toLowerCase().trim())
+ const result=rows.filter(r=>matches(r)&&(!moduleCode||r.modules.includes(moduleCode))&&(!type||r.kind===type)&&(!status||r.status===status))
  const dataset=tasks.filter(t=>t.type===page).sort((a,b)=>updated(b)-updated(a))
  const start=Math.min(at,Math.floor(Math.max(0,result.length-1)/20)*20)
  const [selectedStage,chooseStage]=useState('')
- const board=page==='Courses'||page==='Projects',kind=page==='Courses'?'course':'project'
+ const board=(page==='Courses'&&courseTab==='Enrolments')||page==='Projects',kind=page==='Courses'?'course':'project'
  const inBoard=rows.filter(row=>row.kind===kind)
  const dashboard=page==='Dashboard'
  const [q,setQ]=useState('')
@@ -268,7 +276,7 @@ function Studio({auth,db,detail,editor,stages}){
  <button className="tag" onClick={()=>go('Notifications')}><i/>{ready?newCount+' new '+(newCount===1?'enquiry':'enquiries'):'Connecting to inbox'}</button>
  <h2>This <em>week</em> at Alevado</h2>
  <p>{active.length?active.length+' open '+(active.length===1?'request':'requests')+' across training and consulting.':'New course and project requests will appear here.'}</p>
- <div className="stats">{[[active.filter(course).length,'Courses'],[active.filter(r=>!course(r)).length,'Projects'],[events.filter(e=>e.day===dayKey(now)).length,'Due today']].map(([n,label])=><div key={label}><Roll value={n}/><small>{label}</small></div>)}</div>
+ <div className="stats">{[[active.filter(course).length,'Courses'],[active.filter(r=>r.kind==='project').length,'Projects'],[events.filter(e=>e.day===dayKey(now)).length,'Due today']].map(([n,label])=><div key={label}><Roll value={n}/><small>{label}</small></div>)}</div>
  <div className="actions"><button onClick={()=>go('Analytics')}>Analytics <ArrowUpRight/></button><button onClick={()=>add('Schedule')}><Plus/>Add event</button></div></div>
  <button className="progress-ring" aria-label="Reviewed enquiries" onClick={()=>go('Inbox')}><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="57"/><circle pathLength="100" cx="65" cy="65" r="57" style={{strokeDashoffset:100-ratio}}/></svg><span><strong><Roll value={ratio}/>%</strong><small>reviewed</small></span>
  {['MM','SD','FICO','PP','QM','EWM'].map((code,i)=><i key={i} style={{'--i':i}}>{team[i]?.title.slice(0,2).toUpperCase()||code}</i>)}</button>
@@ -282,7 +290,33 @@ function Studio({auth,db,detail,editor,stages}){
  <section className="pane rank"><h2>Module demand</h2><p>Selections in the last {days} days</p>{Object.entries(metrics.modules).sort((a,b)=>b[1]-a[1]).map(([code,n])=><button key={code} onClick={()=>setPanel({label:code+' enquiries',filter:r=>r.modules.includes(code)})}><b>{code}</b><meter min="0" max={Math.max(period.length,1)} value={n}/>{n}</button>)}{!period.length&&empty('No module selections in this period.')}</section>
  <section className="pane rank"><h2>Outcomes</h2><p>For enquiries received in this period</p>
  {['Enrolled','Completed','Won','Lost','Closed'].map(s=><button key={s} onClick={()=>setPanel({label:s,filter:r=>r.status===s})}>{s}<b>{period.filter(r=>r.status===s).length}</b></button>)}</section></div></>}
- {page==='Inbox'&&<><div className="filters"><input type="search" placeholder="Search name, company, phone or module" aria-label="Filter enquiries" value={search} onChange={e=>{term(e.target.value);setAt(0)}}/><select aria-label="Enquiry type" value={type} onChange={e=>{narrow(e.target.value);setAt(0)}}><option value="">All enquiries</option><option value="course">Course</option><option value="project">Project</option></select><select aria-label="Stage" value={status} onChange={e=>{filter(e.target.value);setAt(0)}}><option value="">All stages</option>{optionsFilter.map(s=><option key={s}>{s}</option>)}</select></div>
+ {page==='Letterhead'&&<Letters site={editor.live} doc={letter} change={setLetter}/>}
+ {page==='Courses'&&<>
+ <div className="switch"><button aria-pressed={courseTab!=='Enrolments'} onClick={()=>setCourseTab('Modules')}><BookOpen/>Course content</button>
+ <button aria-pressed={courseTab==='Enrolments'} onClick={()=>setCourseTab('Enrolments')}><Users/>Enquiries · {inBoard.length}</button></div>
+ {courseTab!=='Enrolments'&&<>
+ <section className="pane catalogue"><header><h2>Course catalogue</h2><span>{editor.live.modules.length} published</span></header>
+ <div>{editor.live.modules.map(([code,name])=>{
+ const leads=inBoard.filter(r=>r.modules.includes(code))
+ return <div key={code}><button title={'Edit '+name} onClick={()=>{
+ setCourseTab('Modules')
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+ const course=Array.from(document.querySelectorAll('.course-edit')).find(el=>el.querySelector('summary').textContent.startsWith(code+' · '))
+ if(!course)return message('This module was removed from your draft.')
+ course.open=true;course.scrollIntoView({block:'start'});course.querySelector('summary').focus({preventScroll:true})
+ }))
+ }}><b>{code}</b><span>{name}<small>{leads.filter(won).length} enrolled or completed</small></span><Pencil/></button>
+ <button title={'See enquiries for '+name} onClick={()=>go('Inbox',{kind:'course',code})}>{leads.length} {leads.length===1?'enquiry':'enquiries'}<ArrowUpRight/></button></div>
+ })}</div></section>
+ <Editor editor={editor} tab={courseTab} setTab={setCourseTab} courseView/>
+ </>}
+ </>}
+ {page==='Inbox'&&<>
+ <section className="pane incoming"><header><h2>Incoming</h2><span>{newCount} awaiting review</span></header>
+ <div>{[['','All'],['New','New'],['Approved','Approved'],['On hold','On hold'],['Closed','Closed']].map(([key,title])=><button key={key} aria-pressed={status===key} onClick={()=>{filter(key);setAt(0)}}>{title} <b>{rows.filter(r=>!key||r.status===key).length}</b></button>)}</div>
+ </section>
+ {moduleCode&&<div><button onClick={()=>{pickModule('');setAt(0)}}>SAP {moduleCode}<X/></button></div>}
+ <div className="filters"><input type="search" placeholder="Search name, company, phone or module" aria-label="Filter enquiries" value={search} onChange={e=>{term(e.target.value);setAt(0)}}/><select aria-label="Enquiry type" value={type} onChange={e=>{narrow(e.target.value);setAt(0)}}><option value="">All enquiries</option><option value="course">Course</option><option value="project">Project</option><option value="contact">Message</option></select><select aria-label="Stage" value={status} onChange={e=>{filter(e.target.value);setAt(0)}}><option value="">All stages</option>{optionsFilter.map(s=><option key={s}>{s}</option>)}</select></div>
  <div className="pane list leads">{result.length?result.slice(start,start+20).map(itemButton):empty(rows.length?'No matching enquiries.':'Waiting for the first enquiry.')}</div>
  <div className="pager"><button disabled={!start} onClick={()=>setAt(start-20)}>Previous</button>{result.length?start+1:0}–{Math.min(result.length,start+20)} of {result.length}<button disabled={start+20>=result.length} onClick={()=>setAt(start+20)}>Next</button></div></>}
  {board&&<><p>Open a request to add notes or set a follow-up. Use its stage menu or drag it to another column.</p>
@@ -294,13 +328,13 @@ function Studio({auth,db,detail,editor,stages}){
  {inBoard.filter(r=>r.status===s).map(r=><div className="ticket" key={r.id} draggable onDragStart={e=>e.dataTransfer.setData('text/plain',r.id)}>
  <button onClick={()=>openRow(r)}>{r.company||r.name}<small>{r.modules.join(' · ')} · {r.assignee||'Unassigned'}</small></button><select aria-label={'Stage for '+r.name} value={s} disabled={busy} onChange={e=>change(r,e.target.value)}>{stages[kind].map(v=><option key={v}>{v}</option>)}</select></div>)}
  </section>)}</div></>}
- {page==='Clients'&&<section className="pane list">{rows.some(r=>!course(r))?rows.filter(r=>!course(r)).map(itemButton):empty('Companies appear here when they send a project enquiry.')}</section>}
+ {page==='Clients'&&<section className="pane list">{rows.some(r=>r.kind==='project')?rows.filter(r=>r.kind==='project').map(itemButton):empty('Companies appear here when they send a project enquiry.')}</section>}
  {page==='Notifications'&&<section className="pane list">{alerts.length?alerts.map(itemButton):empty('No new enquiries or outstanding follow-ups.')}</section>}
  {page==='Activity'&&activityList(activity)}
  {page==='Schedule'&&cal(true)}
  {page==='Invoices'&&<section className="pane wine total"><h2>{money(paid)}</h2><p>Invoices marked as paid · All time</p></section>}
  {descriptors[page]&&<section className="pane list">{dataset.length?dataset.map(t=><button className="log" key={t.id} onClick={()=>setPanel(t)}><i className="medal"><FileText/></i><span>{t.title}<small>{[t.day,t.time,t.memo].filter(Boolean).join(' · ')}</small></span>{t.amount!==''&&<strong>{money(t.amount)}</strong>}<i className="badge">{t.status}</i><Pencil/></button>):empty('No '+page.toLowerCase()+' entries yet.')}</section>}
- {page==='Media'&&<><div className="media-wall">{['hero',...window.alevado.modules.map(m=>m[0].toLowerCase())].map(id=><section key={id} className="pane"><video controls playsInline preload="none" poster={'/loops/'+id+'-0.webp'} src={'/loops/'+id+'.mp4'}></video><button onClick={()=>go('Settings',{tab:'Media'})}>{id==='hero'?'Homepage':id.toUpperCase()}<Pencil/></button></section>)}</div></>}
+ {page==='Media'&&<><div className="media-wall">{['hero','mm','sd','fico','pp','qm','ewm','vms','dbm'].map(id=><section key={id} className="pane"><video controls playsInline preload="none" poster={'/loops/'+id+'-0.webp'} src={'/loops/'+id+'.mp4'}></video><button onClick={()=>go('Settings',{tab:'Media'})}>{id==='hero'?'Homepage':id.toUpperCase()}<Pencil/></button></section>)}</div></>}
  {page==='Settings'&&<Editor {...{editor,tab,setTab}}/>}
  </div>
  </main>

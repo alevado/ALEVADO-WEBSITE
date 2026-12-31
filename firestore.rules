@@ -7,19 +7,33 @@ service cloud.firestore {
     && request.auth.token.email in __ADMIN_EMAILS__;
   }
   function text(s,n) { return s is string && s.size()>0 && s.size()<=n && s.matches('.*[^\\s].*'); }
+  function publishedCodes() {
+   let path = /databases/$(database)/documents/site/published;
+   let defaults = ['MM','SD','FICO','PP','QM','EWM','VMS','DBM'];
+   return exists(path) ? get(path).data.get('codes',defaults) : defaults;
+  }
   function lead(d) {
-   return d.keys().hasOnly(['kind','name','email','phone','modules','consent','createdAt','status','company','projectType','timeline','description','brief','background','preferredTime','format'])
+   return d.keys().hasOnly(['kind','name','email','phone','modules','consent','createdAt','status','company','projectType','timeline','description','brief','background','preferredTime','format','subject'])
     && d.status == 'New' && d.createdAt == request.time && d.consent == true
     && text(d.name,100) && text(d.email,200) && d.email.matches('^[^\\s@]+@[^\\s@]+[.][^\\s@]+$')
     && d.phone is string && d.phone.matches('^[+0-9() .-]{7,28}$') && d.phone.replace('[^0-9]','').size()>=7
-    && d.modules is list && d.modules.size()>=1 && d.modules.size()<=8
+    && d.modules is list && d.modules.size()<=16 && (d.modules.size()>0 || d.kind=='contact')
     && d.modules.toSet().size()==d.modules.size()
-    && d.modules.hasOnly(['MM','SD','FICO','PP','QM','EWM','VMS','DBM'])
+    && (d.modules.size()==0 || d.modules.hasOnly(publishedCodes()))
     && ((d.kind=='course' && d.modules.size()==1
       && d.keys().size()==11 && text(d.background,400) && text(d.preferredTime,120) && d.format in ['Online','In person'])
+     || (d.kind=='contact' && d.keys().size()==10 && d.modules.size()==0 && text(d.subject,100)
+       && d.description is string && d.description.matches('(?s).*[^\\s].*') && d.description.size()<=4000)
      || (d.kind=='project' && d.keys().size()==13 && text(d.company,150)
       && text(d.projectType,160) && text(d.timeline,150) && d.description is string
       && d.description.matches('(?s).*[^\\s].*') && d.description.size()<=4000 && d.brief is string && d.brief.size()<=140));
+  }
+  function validReply(r) {
+   return r.keys().hasOnly(['subject','body','sender','state','attempt','messageId','at'])
+    && r.state in ['Sending','Sent','Failed','Unconfirmed','Sent manually']
+    && r.sender==request.auth.token.email && r.at==request.time
+    && text(r.subject,160) && r.body is string && r.body.size()>0 && r.body.size()<=6000
+    && r.attempt is string && r.attempt.size()==36 && r.messageId is string && r.messageId.size()<=200;
   }
   match /enquiries/{id} {
    allow create: if id.matches('^[a-f0-9]{32}$') && lead(request.resource.data)
@@ -27,9 +41,11 @@ service cloud.firestore {
      getAfter(/databases/$(database)/documents/briefs/$(id)).data.name == request.resource.data.brief);
    allow read,delete: if admin();
    allow update: if admin()
-    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','notes','assignee','followUp','updatedAt','updatedBy'])
-    && ((resource.data.kind=='course' && request.resource.data.status in ['New','Contacted','Counselling','Enrolled','Completed','On hold','Closed'])
-      || (resource.data.kind=='project' && request.resource.data.status in ['New','Contacted','Discovery','Proposal','Won','Lost','On hold','Closed']))
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','notes','assignee','followUp','updatedAt','updatedBy','reply'])
+    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['reply']) || validReply(request.resource.data.reply))
+    && ((resource.data.kind=='contact' && request.resource.data.status in ['New','Approved','Contacted','On hold','Closed'])
+      || (resource.data.kind=='course' && request.resource.data.status in ['New','Approved','Contacted','Counselling','Enrolled','Completed','On hold','Closed'])
+      || (resource.data.kind=='project' && request.resource.data.status in ['New','Approved','Contacted','Discovery','Proposal','Won','Lost','On hold','Closed']))
     && request.resource.data.updatedAt==request.time && request.resource.data.updatedBy==request.auth.token.email
     && request.resource.data.notes is string && request.resource.data.notes.size()<=5000
     && request.resource.data.assignee is string && request.resource.data.assignee.size()<=120
@@ -46,7 +62,8 @@ service cloud.firestore {
   }
   match /site/published {
    allow get: if true;
-   allow write: if admin() && request.resource.data.keys().hasOnly(['json','version'])
+   allow write: if admin() && request.resource.data.keys().hasOnly(['json','version','codes'])
+    && request.resource.data.get('codes',[]) is list && request.resource.data.get('codes',[]).size()<=16
     && request.resource.data.json is string && request.resource.data.json.size()<100000 && request.resource.data.version is int;
   }
   match /workspace/{id} {

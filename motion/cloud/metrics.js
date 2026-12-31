@@ -16,7 +16,7 @@ export function summary(rows,days,now){
   const key=dayKey(created(row))
   if(key<before||key>dates.at(-1))continue
   const bin=buckets[key],totals=bin?current:previous
-  const index=[0,course(row)?1:2]
+  const index=row.kind==='contact'?[0]:[0,course(row)?1:2]
   if(won(row))index.push(3)
   for(const i of index){totals[i]++;if(bin)bin[i]++}
   if(bin)for(const code of row.modules)modules[code]=(modules[code]||0)+1

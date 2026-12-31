@@ -8,6 +8,7 @@
   "dependencies": {
     "firebase": "^13.5.1",
     "lucide-react": "1.97.0",
+    "pdfmake": "0.3.16",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

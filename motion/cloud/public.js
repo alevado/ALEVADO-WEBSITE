@@ -7,7 +7,7 @@ let started=false
 function start(site){
  if(started)return
  started=true
- if(site)window.alevado=site
+ window.alevado=validate(site||window.alevado)
  if(!draft)window.alevadoCloud=live
  const script=document.createElement('script')
  script.src='/motion.js'
@@ -25,18 +25,21 @@ else{
 }
 async function submit(form,project){
  if(form.dataset.sending)return
+ const contact=project==='contact'
+ if(contact)project=false
  const fields=new FormData(form),value=k=>String(fields.get(k)||'').trim()
  const out=form.querySelector('output')
- const data={kind:project?'project':'course',status:'New',createdAt:serverTimestamp(),
+ const data={kind:contact?'contact':project?'project':'course',status:'New',createdAt:serverTimestamp(),
   name:value(project?'Contact person':'Name'),email:value(project?'Work email':'Email'),
   phone:value('Phone'),modules:fields.getAll('modules'),consent:fields.has('consent')}
  const pdf=fields.get('brief')
- if(project)Object.assign(data,{company:value('Company'),projectType:value('Project type'),timeline:value('Timeline'),description:value('description'),brief:''})
+ if(contact)Object.assign(data,{subject:value('Subject'),description:value('description')})
+ else if(project)Object.assign(data,{company:value('Company'),projectType:value('Project type'),timeline:value('Timeline'),description:value('description'),brief:''})
  else Object.assign(data,{background:value('Background'),preferredTime:value('Preferred time'),format:value('format')})
  function report(s){out.textContent=s;out.scrollIntoView({block:'nearest'})}
  if(!navigator.onLine)return report('You are offline. Reconnect before sending.')
  if(!/^[+0-9() .-]+$/.test(data.phone)||data.phone.replace(/\D/g,'').length<7)return report('Enter a valid phone number, including your country code.')
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))return report('Enter a complete email address.')
+ if(!/^[a-z\d.!#$%&'*+/=?^_`{|}~-]+@[a-z\d.-]+\.[a-z]{2,}$/i.test(data.email))return report('Enter a complete email address.')
  if(Object.entries(data).some(([key,val])=>key!=='brief'&&val===''))return report('Complete all required fields.')
  if(pdf?.name&&(!/\.pdf$/i.test(pdf.name)||pdf.size>768000||pdf.size<5||await pdf.slice(0,5).text()!=='%PDF-'))return report('Choose a PDF up to 750 KiB or remove the attachment.')
  if(form.dataset.sending)return

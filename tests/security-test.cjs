@@ -41,6 +41,18 @@ try{
  await assertFails(setDoc(doc(first,'private/editor'),{draft:null,revision:2,unsafe:true}))
  const file=require('firebase/firestore').Bytes.fromUint8Array(new Uint8Array(10))
  await assertFails(setDoc(doc(guest,'briefs',id),{name:'orphan.pdf',file}))
+ const message=doc(guest,'enquiries',crypto.randomUUID().replaceAll('-',''))
+ const contact={kind:'contact',status:'New',email:lead.email,name:lead.name,phone:lead.phone,createdAt:serverTimestamp(),modules:[],consent:true,subject:'Hours',description:'When are you open?'}
+ await assertSucceeds(setDoc(message,contact))
+ await invalid({...contact,modules:['MM']})
+ await assertFails(updateDoc(message,{status:'Approved'}))
+ const response={status:'Approved',updatedBy:'admin@example.com',updatedAt:serverTimestamp(),notes:'',assignee:'',followUp:'',reply:{subject:'Re',body:'Review',sender:'admin@example.com',at:serverTimestamp(),attempt:crypto.randomUUID(),messageId:'',state:'Sending'}}
+ const target=doc(first,'enquiries',message.id)
+ await assertFails(updateDoc(target,{...response,reply:{...response.reply,sender:'second@example.com'}}))
+ await assertSucceeds(updateDoc(target,response))
+ await assertSucceeds(updateDoc(target,{...response,reply:{...response.reply,state:'Sent',messageId:'example'}}))
+ await assertFails(getDoc(message))
+ await assertSucceeds(deleteDoc(target))
  await assertSucceeds(deleteDoc(item(second)))
  await assertSucceeds(deleteDoc(ref(second)))
  console.log('PASS anonymous create, invalid form rejection, verified Google admins, private attachments, immutable contact data, publishing boundaries, workspace roles and conflicting edits')

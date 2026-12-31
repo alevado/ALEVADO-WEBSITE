@@ -60,18 +60,18 @@ function Directory({labels}){
  return <div className="dock-panel" id="dock-panel" role="region" aria-label="Explore Alevado" inert>
   <div className="dock-pane">
    <div className="dock-group">
-    <h2>Sections</h2>
+    <h2>{labels.menuSections}</h2>
     <nav className="dock-sections" aria-label="Website sections">
      {sections.map((id,i)=>{
       const Icon=icons[id]||FileText
-      return <a key={id} href={'#'+(id==='modules'?'mm':id)} data-section={id} style={{'--row':Math.min(i,7)}}>
+      return <a key={id} href={'#'+(id==='modules'?modules[0][0].toLowerCase():id)} data-section={id} style={{'--row':Math.min(i,7)}}>
        <Icon aria-hidden="true"/><span>{names[id]}</span>
       </a>
      })}
     </nav>
    </div>
    <div className="dock-group">
-    <h2><img src="companies/sap.svg" alt="SAP"/>Modules</h2>
+    <h2><img src="companies/sap.svg" alt="SAP"/>{labels.menuCourses}</h2>
     <nav className="dock-modules" aria-label="SAP modules">
      {modules.map(([code,name],i)=><a href={'#'+code.toLowerCase()} key={code}
       aria-label={'SAP '+code+' · '+name} data-code={code} style={{'--row':i}}>
@@ -117,7 +117,7 @@ function directory(header,menu,wide,onClose){
  const main=Array.from(wide.querySelectorAll('a'))
  const label=menu.querySelector('.dock-location')
  const caption=panel.querySelector('.module-name')
- const moduleLink=wide.querySelector('[href="#mm"]')
+ const moduleLink=wide.querySelector('[data-tour]')
  const pane=panel.querySelector('.dock-pane')
  let last='',expanded=false
  function setOpen(next,restore=false){
@@ -188,7 +188,7 @@ function directory(header,menu,wide,onClose){
    moduleLink.dataset.current=title
    moduleLink.setAttribute('aria-label',title+' · '+moduleLink.textContent)
   }else if(moduleLink){
-   moduleLink.setAttribute('href','#mm')
+   moduleLink.setAttribute('href','#'+modules[0][0].toLowerCase())
    delete moduleLink.dataset.current
    moduleLink.removeAttribute('aria-label')
   }
