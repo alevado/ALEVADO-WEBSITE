@@ -291,7 +291,8 @@ h1,h2,h3{font-kerning:normal;font-variant-ligatures:common-ligatures;text-wrap:b
 footer>a:last-child{flex:none}
 .splash{pointer-events:auto;background:radial-gradient(ellipse at 58% 38%,var(--mid),var(--base) 80%);color:#f2f4f5}
 .splash.leave{pointer-events:none;animation-duration:.56s}
-.splash .signature{animation-duration:1.15s}
+.boot{display:grid;place-items:center;height:100svh;background:#14191e}
+@media(prefers-reduced-motion:reduce){.signature path{animation:none}}
 .start-meter{position:absolute;inset:auto 0 max(9svh,48px);display:grid;justify-items:center;gap:18px}
 .start-meter progress{width:min(250px,48vw);height:2px;border:none;appearance:none;background:#ffffff26;color:var(--glow)}
 .start-meter progress::-webkit-progress-bar{background:transparent}

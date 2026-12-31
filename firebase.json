@@ -6,7 +6,8 @@
     "public": "firebase-generated/site",
     "ignore": [
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "assets/alevado-logo.png"
     ],
     "cleanUrls": true,
     "headers": [

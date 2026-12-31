@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Alevado">
+  <style>
+    path {fill:#272532;stroke:#fff;stroke-width:1.35;paint-order:stroke fill}
+    @media (prefers-color-scheme:dark) {path {fill:#fff;stroke:#20222b}}
+  </style>
+  <path d="M1.2 30 14.45 2H17.55L30.8 30H26.6L16 6.85 5.4 30Z"/>
+</svg>

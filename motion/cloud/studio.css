@@ -20,8 +20,10 @@ svg{width:17px;height:17px;stroke-width:2;flex-shrink:0}
 .dock nav{max-height:calc(100svh - 32px);overflow:auto;scrollbar-width:none;padding:12px 11px}
 .fold{position:absolute;right:-16px;top:20px;background:#fff;padding:0;width:31px;min-height:31px;height:31px;box-shadow:var(--deep);color:#222;z-index:2}
 .branding,.identity{display:flex;gap:11px;align-items:center;font-size:16px;font-weight:670;padding:2px 5px 12px}
-.branding i,.identity i,.medal{font-style:normal;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;box-shadow:0 4px 15px #27090f1a;flex:none;background:white;color:var(--ink)}
-.branding i{font-size:25px;color:var(--plum);font-weight:760;letter-spacing:-.05em}
+.identity i,.medal{font-style:normal;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;box-shadow:0 4px 15px #27090f1a;flex:none;background:white;color:var(--ink)}
+.branding img{display:block;max-width:100%;height:auto}
+.branding .brand-initial{display:none}
+.compact .dock .brand-initial{display:block;width:31px;margin:auto}
 .branding small,.identity small{font-size:12px;margin-top:2px;letter-spacing:-.01em}
 .ask{width:100%;background:#4012255c;border-color:#fff2;gap:7px;padding:3px 8px 3px 5px;white-space:nowrap;font-size:13px;justify-content:flex-start}
 .ask:hover,.identity:hover,.nav-item:hover{background:#ffffff1f}
@@ -169,7 +171,8 @@ dialog::backdrop{background:#1e09114d;backdrop-filter:blur(4px)}
 .studio input,.studio textarea,.studio select,dialog input,dialog select,dialog textarea{background:#ffffffe0;border-color:#50253826}
 .studio input:focus,.studio textarea:focus,.studio select:focus{outline-color:var(--plum)}
 .studio input[type=checkbox]{accent-color:var(--plum)}
-.auth{background:linear-gradient(120deg,#230b1f49,#1c101d10)}
+.auth{background:linear-gradient(120deg,#230b1f99,#1c101d73)}
+.auth .logo{width:min(72%,240px)}
 .auth .signin{background:linear-gradient(135deg,#862b45cb,#391527ca);padding:38px;border-radius:32px;color:#fff;animation:land .55s both}
 .auth .signin small{letter-spacing:.17em;font-size:11px;color:#f8e4da}
 .auth .signin p{color:#f7edeb;line-height:1.55}

@@ -22,7 +22,12 @@ module.exports=function web(esbuild){
  put('motion.js',js)
  put('styles.css',css)
  for(const name of ['site.js','motion.js.LEGAL.txt'])put(name,data(name))
- for(const name of ['assets/alevado-logo.png','fonts/manrope-latin-wght-normal.woff2','fonts/public-sans-latin-wght-normal.woff2','fonts/manrope-LICENSE.txt','fonts/public-sans-LICENSE.txt'])put(name,data('../looks/'+name))
+ const artwork=data('brand/alevado.svg').toString()
+ put('brand/favicon.svg',data('brand/favicon.svg'))
+ put('brand/alevado.svg',artwork)
+ put('brand/alevado-white.svg',artwork.replace(/fill="#[a-f0-9]+"/gi,'fill="#ffffff"'))
+ put('brand/alevado-black.svg',artwork.replace(/fill="#[a-f0-9]+"/gi,'fill="#000000"'))
+ for(const name of ['fonts/manrope-latin-wght-normal.woff2','fonts/public-sans-latin-wght-normal.woff2','fonts/manrope-LICENSE.txt','fonts/public-sans-LICENSE.txt'])put(name,data('../looks/'+name))
  for(const name of ['sap.svg','rntbci.svg','htc.png','tcs.svg','bosch.webp','hp.svg','accenture.svg','infosys.svg','deloitteDark.svg'])put('companies/'+name,data('companies/'+name))
  for(const [id,c] of Object.entries(require('./cues.json'))){
   for(const name of [id+'.mp4',...(c.shots.length?[id+'-0.webp']:[])]){

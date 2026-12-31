@@ -85,8 +85,6 @@ header a,header button{transition:translate .18s,scale .2s}
  background:linear-gradient(90deg,var(--paper) 0%,color-mix(in srgb,var(--paper) 97%,transparent) 26%,color-mix(in srgb,var(--paper) 82%,transparent) 41%,transparent 70%),
  linear-gradient(0deg,var(--paper) 0%,transparent 37%,transparent 79%,color-mix(in srgb,var(--paper) 61%,transparent))
 }
-[data-mode=light] header .logo img,[data-mode=light] footer .logo img{filter:grayscale(1) contrast(1.55)}
-[data-mode=light] header .logo,[data-mode=light] footer .logo{mix-blend-mode:multiply;filter:none}
 #factory .track{padding:14px 24px;border-radius:18px;background:var(--glass);border:1px solid var(--edge);box-shadow:0 14px 40px #0005101a,inset 0 1px #ffffff10}
 #factory .ticks button{color:var(--soft);padding-bottom:13px;position:relative}
 #factory .ticks button[aria-pressed=true],#factory .ticks button:hover{color:var(--fg)}

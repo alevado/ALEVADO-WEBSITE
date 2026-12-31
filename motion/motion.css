@@ -17,8 +17,8 @@ p{color:#52505e;font-size:clamp(16px,1.35vw,24px);max-width:42ch;text-wrap:prett
 .line,.line>span{display:block}
 .line{overflow:clip;padding:.09em 0 .17em;margin:-.09em 0 -.17em}
 header{position:fixed;inset:0 0 auto;z-index:20;height:var(--bar);display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);font-size:clamp(14px,1.03vw,18px);background:linear-gradient(120deg,#e0e1e3 26%,#e0e1e3f7);border-bottom:1px solid #fff8}
-.logo{position:relative;width:clamp(152px,14vw,240px);aspect-ratio:6.62;overflow:hidden}
-.logo img{position:absolute;width:164%;left:-27.9%;top:-111%}
+.logo{width:clamp(152px,14vw,240px);aspect-ratio:860/124;flex:none}
+.logo .wordmark{display:block;width:100%;height:auto;color:var(--fg);transform:none}
 .controls,nav{display:flex;align-items:center;gap:clamp(16px,2.5vw,46px)}
 .controls{gap:16px}
 #pause,#rotate,.menu,.dialogtop button,.caption button{border:1px solid #21182936;height:40px;width:40px;border-radius:50%;flex:none}
@@ -209,10 +209,15 @@ html:has(.still){scroll-behavior:auto}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 .splash{position:fixed;inset:0;background:#e0e1e3;display:grid;place-items:center;z-index:99;pointer-events:none}
 .splash.leave{animation:curtain .84s cubic-bezier(.73,0,.21,1) both}
-.signature{position:relative;width:min(132vw,1340px);aspect-ratio:1402/436;margin-left:6%;animation:settle 1.62s cubic-bezier(.22,.7,.22,1) both}
-.signature i{position:absolute;inset:0;background:url(../looks/assets/alevado-logo.png) center/contain no-repeat;clip-path:inset(0 var(--b) 0 var(--a));animation:slice .88s var(--wait) cubic-bezier(.22,.72,.13,1) both}
-@keyframes slice{from{opacity:0;clip-path:inset(51% var(--b) 49% var(--a));transform:translateY(var(--lift))}to{opacity:1;clip-path:inset(0 var(--b) 0 var(--a));transform:none}}
-@keyframes settle{0%{transform:scale(1.07)}100%{transform:scale(.96)}}
+.signature{width:min(80vw,820px,120svh);aspect-ratio:860/124;position:relative;display:block;height:auto;overflow:visible;color:#fff}
+.signature path{animation:letter-rise .68s calc(var(--delay,0ms) - var(--elapsed,0ms)) cubic-bezier(.22,.72,.13,1) both}
+.signature path:nth-of-type(2){--delay:45ms}
+.signature path:nth-of-type(3){--delay:90ms}
+.signature path:nth-of-type(4){--delay:135ms}
+.signature path:nth-of-type(5){--delay:180ms}
+.signature path:nth-of-type(6){--delay:225ms}
+.signature path:nth-of-type(7){--delay:270ms}
+@keyframes letter-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes curtain{0%{clip-path:polygon(0 0,100% 0,100% 100%,0 114%)}100%{clip-path:polygon(0 0,100% 0,100% -14%,0 0)}}
 .splash{grid-template-columns:minmax(0,1fr);overflow:clip}
 header{inset:16px 0 auto;margin:auto;width:min(92%,1640px);height:clamp(62px,5.1vw,80px);border-radius:60px;background:#e0e1e3fa;padding-inline:2.45vw 1.3vw;box-shadow:0 8px 35px #2516270c,inset 0 1px #fff7;border:1px solid #fff9;transition:height .48s,width .54s,box-shadow .4s,top .42s;overflow:hidden}
@@ -252,7 +257,7 @@ header .controls a{transition:padding .4s,font-size .4s}
  .chapter:not(.opening) .intro h2{font-size:clamp(27px,min(9.6vw,4.65svh),44px)}
  .slider{padding-block:30px}
  .intro p{margin:1.35svh 0 1.65svh}
- .signature{width:145vw}
+ .signature{width:min(86vw,120svh)}
 }
 @media(max-width:760px) and (max-height:730px){
  header,header.docked{height:50px;top:6px}
@@ -279,8 +284,6 @@ header .controls a{transition:padding .4s,font-size .4s}
 body{background:#f5faff;color:#0c2339}
 header,header.docked{background:linear-gradient(117deg,#112c44e6,#0c233ac9 60%,#0e2b44bf);color:#f4f9ff;border:1px solid #e0f2ff35;box-shadow:0 10px 36px #000c201f,inset 0 1px #ffffff0f}
 header{width:min(90%,1600px);top:23px}
-header .logo img,.signature i{filter:grayscale(1) invert(1) contrast(1.48) brightness(1.4)}
-header .logo,.signature{mix-blend-mode:screen}
 header .contactlink,#pause,#rotate,.menu,.caption button{color:white;border-color:#cdeaff5e;background:linear-gradient(115deg,#b3dcff20,#739fbe12)}
 header .contactlink:hover,#pause:hover,#rotate:hover,.caption button:hover{background:#0070bd}
 header nav a:hover,.directory a:hover,.textbtn:hover{color:#84d2ff}
@@ -343,7 +346,6 @@ dialog::backdrop{background:#021324ba}
 .entry{background:#fff}
 .results{background:linear-gradient(128deg,#051525 8%,#053564 72%,#004b89)}
 footer{background:#051629;color:white}
-footer .logo{filter:grayscale(1) invert(1) contrast(1.55) brightness(1.45);mix-blend-mode:screen}
 @media(min-width:761px) and (max-width:1000px){
  .intro h1{font-size:6vw}
  .intro h2{font-size:5.35vw}

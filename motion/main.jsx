@@ -17,13 +17,22 @@ const href=site.phone?tel:'mailto:'+site.email
 document.title=site.name+' | '+site.heading.replaceAll('|',' ')
 const compact=matchMedia('(max-width:760px)')
 const splash=!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+const mark=__ALEVADO_MARK__
+// Continue the pre-rendered reveal instead of starting over after the site data arrives.
+const animationStart=document.querySelector('.boot .signature path')?.getAnimations?.()[0]?.startTime
+function Wordmark({intro=false}){
+ return <svg className={intro?'signature':'wordmark'} viewBox={mark.viewBox} fill="currentColor"
+  role="img" aria-label={site.name} focusable="false"
+  style={intro&&animationStart!=null?{'--elapsed':(document.timeline.currentTime-animationStart)+'ms'}:undefined}>
+  {mark.letters.map((d,i)=><path key={i} d={d}/>)}
+ </svg>
+}
 function BrandReveal(){
  if(!splash)return null
- const edges=[0,26.3,33.4,40.6,49.65,59.1,68.42,100]
  const limited=location.protocol!=='file:'&&(navigator.connection?.saveData||/2g|3g/.test(navigator.connection?.effectiveType))
  return <div className="splash">
  {!limited&&<video muted playsInline preload="none" aria-hidden="true"/>}
- <div aria-hidden="true" className="signature">{edges.slice(1).map((edge,i)=><i key={i} style={{'--a':edges[i]+'%','--b':100-edge+'%','--wait':(i*.055)+'s','--lift':(i%2?'-':'')+'14%'}}/>)}</div>
+ <Wordmark intro/>
  <div className="start-meter"><progress max="3" value="0" aria-label="Preparing the homepage"/><button>Skip intro <ArrowRight/></button></div>
  </div>
 }
@@ -56,7 +65,7 @@ function Mark(){
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const state={still:reduced.matches}
 const title=t=>t.split('|').map(line=><span key={line} className="line"><span>{line.startsWith("SAP ")?<><Mark/> {line.slice(4)}</>:line}</span></span>)
-function Logo(){return <a href="#home" className="logo"><img alt={site.name} src="../looks/assets/alevado-logo.png"/></a>}
+function Logo(){return <a href="#home" className="logo"><Wordmark/></a>}
 function Paths({code}){
  return <div className="actions"><button className="filled" onClick={()=>enquire(false,code)}>{site.course} <ArrowUpRight/></button><button onClick={()=>enquire(true,code)}>{site.project} <ArrowUpRight/></button></div>
 }
@@ -110,10 +119,7 @@ const icons=[Package,Truck,ChartNoAxesCombined,Cog,ScanLine,Warehouse,Car,Wrench
 function Orbit(){
  return <nav className="orbit" aria-label="Explore SAP modules">
   <div className="orb-centre">
-   <svg role="img" aria-label={site.name} viewBox="0 0 860 126" fill="none" stroke="currentColor" strokeWidth="8">
-    <path d="M5 122L58 5h3l53 117M146 5v113h73M244 8h76M244 62h76M244 118h76M344 5l52 113h4L451 5M463 122L516 5h3l53 117M601 8h48a55 55 0 0 1 0 110h-44V63"/>
-    <circle cx="794" cy="63" r="57"/>
-   </svg>
+   <Wordmark/>
   </div>
   <div className="orb-band">{modules.map(([code,name],i)=>{
    const Icon=icons[i]

@@ -22,10 +22,12 @@ fs.writeFileSync(path.join(out,'firestore.rules'),read('firestore.rules').replac
 for(const file of ['office','public']){
  esbuild.buildSync({entryPoints:[path.join(__dirname,file+'.js')],bundle:true,minify:true,legalComments:'linked',outfile:path.join(site,file+'.js'),define:{__WEB_CONFIG__:JSON.stringify(config),__EMULATOR__:JSON.stringify(emulator)}})
 }
-write('index.html',read('motion/web-loop/index.html').replace('<meta name="robots" content="noindex,nofollow">','').replace('src="motion.js"','src="public.js"').replace('<div id="app"></div>','<div id="app"><div class="boot" aria-label="Loading Alevado"></div></div>'))
-write('styles.css',read('motion/web-loop/styles.css')+'\n.boot{height:100svh;background:#14191e}.boot::after{content:"";display:block;height:100%;background:url(/assets/alevado-logo.png) center/55% auto no-repeat;filter:grayscale(1) invert(1)}dialog output{overflow-wrap:anywhere;line-height:1.6}dialog form>p{grid-column:1/-1}dialog form select[multiple]{min-height:11em}')
+// Paint the same vector while Firebase connects, without waiting for a second image request.
+const bootLogo=read('motion/brand/alevado.svg').replace('<svg ','<svg class="signature" ').replace(/fill="#[a-f0-9]+"/gi,'fill="currentColor"')
+write('index.html',read('motion/web-loop/index.html').replace('<meta name="robots" content="noindex,nofollow">','').replace('src="motion.js"','src="public.js"').replace('<div id="app"></div>','<div id="app"><div class="boot" aria-label="Loading Alevado">'+bootLogo+'</div></div>'))
+write('styles.css',read('motion/web-loop/styles.css')+'\ndialog output{overflow-wrap:anywhere;line-height:1.6}dialog form>p{grid-column:1/-1}dialog form select[multiple]{min-height:11em}')
 write('admin.html',read('editor/admin.html').replace('Site editor','Admin').replace('<script defer src="/admin.js">','<meta name="robots" content="noindex,nofollow"><script defer src="/site.js"></script><script defer src="/office.js"></script><script defer src="/admin.js">'))
-write('admin.css',read('editor/admin.css').replace('url(/font)','url(/fonts/manrope-latin-wght-normal.woff2)').replace('url(/logo)','url(/assets/alevado-logo.png)')+read('motion/cloud/inbox.css')+read('motion/cloud/studio.css'))
+write('admin.css',read('editor/admin.css').replace('url(/font)','url(/fonts/manrope-latin-wght-normal.woff2)').replaceAll('url(/logo)','url(/brand/alevado.svg)')+read('motion/cloud/inbox.css')+read('motion/cloud/studio.css'))
 write('lounge.webp',fs.readFileSync(path.join(__dirname,'lounge.webp')))
 if(emulator){
  const cfg=JSON.parse(read('firebase.json'))
@@ -36,10 +38,6 @@ if(emulator){
  fs.writeFileSync(path.join(root,'firebase.emulator.json'),JSON.stringify(cfg))
 }
 write('admin.js',read('editor/admin.js'))
-for(const name of ['index.html','admin.html']){
- const html=fs.readFileSync(path.join(site,name),'utf8')
- write(name,html.replace('<head>','<head><link rel="icon" href="/assets/alevado-logo.png">'))
-}
 for(const name of ['public.js','office.js']){
  const code=fs.readFileSync(path.join(site,name),'utf8')
  if(!code.includes(config.projectId)||emails.some(email=>code.includes(email)))throw Error('Unexpected bundle settings')

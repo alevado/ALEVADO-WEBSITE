@@ -221,7 +221,7 @@ function Studio({auth,db,detail,editor,stages}){
  const tally=name=>name==='Inbox'?newCount:name==='Invoices'?tasks.filter(t=>t.type===name&&t.status==='Overdue').length:name==='Notifications'?alerts.length:0
  const navButton=([name,Icon])=><button key={name} title={name} aria-label={name} className={'nav-item '+(page===name?'selected':'')} onClick={()=>name==='Menu'?setPanel('Menu'):go(name)}><Icon/><span>{name}</span>{!!tally(name)&&<b>{tally(name)}</b>}</button>
  const identity=<button className="identity" aria-label="Account and sign out" onClick={()=>setPanel('Account')}><i>{(admin.displayName||admin.email).slice(0,1).toUpperCase()}</i><span>{admin.displayName||'Administrator'}<small>{admin.email}</small></span><Ellipsis/></button>
- const navigation=<><div className="branding"><i>Λ</i><span>Alevado<small>Admin workspace</small></span></div>
+ const navigation=<><div className="branding"><img className="brand-initial" src="/brand/favicon.svg" alt="Alevado"/><span><img src="/brand/alevado-white.svg" width="133" height="19" alt="Alevado"/><small>Admin workspace</small></span></div>
  <button className="ask" aria-label="Search workspace" onClick={lookup}><i/><span>Search workspace</span><kbd>⌘K</kbd></button>
  {areas.map(([title,...links])=><div className="navgroup" key={title}><small>{title}</small>{links.map(navButton)}</div>)}
  <div className="bottom">{navButton(['Notifications',Bell])}{identity}</div></>

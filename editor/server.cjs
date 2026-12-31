@@ -67,7 +67,7 @@ function editor(root=path.resolve(__dirname,'..')){
  return
  }
  if(req.method==='GET'){
- const assets=new Map([['/admin',['admin.html','text/html; charset=utf-8']],['/admin.css',['admin.css','text/css']],['/admin.js',['admin.js','text/javascript']],['/font',['../looks/fonts/manrope-latin-wght-normal.woff2','font/woff2']],['/logo',['../looks/assets/alevado-logo.png','image/png']]])
+ const assets=new Map([['/admin',['admin.html','text/html; charset=utf-8']],['/admin.css',['admin.css','text/css']],['/admin.js',['admin.js','text/javascript']],['/font',['../looks/fonts/manrope-latin-wght-normal.woff2','font/woff2']],['/logo',['../motion/brand/alevado.svg','image/svg+xml']],['/brand/favicon.svg',['../motion/brand/favicon.svg','image/svg+xml']]])
  if(key==='/'||(preview&&key===preview.url&&session&&Date.now()<Math.min(preview.until,expires))){
  const html=key==='/'?read(page):preview.html
  if(key!=='/')preview=null
