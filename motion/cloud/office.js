@@ -56,7 +56,7 @@ async function start(ready){
    message=''
    await ready()
   }catch(e){
-   message=e.code==='permission-denied'?'This account does not have administrator access.':'Unable to connect. Check your network and try again.'
+   message=e.code==='permission-denied'?'Administrator access couldn’t be verified. Refresh this page and sign in with an authorised Google account.':'Unable to connect. Check your network and try again.'
    await signOut(auth)
   }
  })

@@ -44,6 +44,16 @@ async function sendPermission(user){
  return token
 }
 
+async function rejection(response){
+ const error=(await response.json().catch(()=>null))?.error
+ const reasons=[...(error?.details||[]),...(error?.errors||[])].map(r=>r.reason)
+ if(reasons.some(r=>['SERVICE_DISABLED','accessNotConfigured'].includes(r)))return 'The Gmail API is disabled for Alevado. Ask the project owner to enable it in Google Cloud.'
+ if(response.status===429||reasons.some(r=>['rateLimitExceeded','userRateLimitExceeded','dailyLimitExceeded'].includes(r)))return 'Google’s sending limit was reached. Wait before trying again.'
+ if(response.status===401||reasons.includes('ACCESS_TOKEN_SCOPE_INSUFFICIENT')||reasons.includes('insufficientPermissions'))return 'Sign in again and allow Gmail to send email on your behalf.'
+ if(response.status===403)return 'Google denied permission to send email. Check the Gmail API and account permissions.'
+ return 'Google declined this email. Check the recipient address and message.'
+}
+
 export function correspondence({db,auth,item,ref,fields,site,sheet,message}){
  const user=auth.currentUser,box=document.createElement('section')
  box.className='correspondence'
@@ -53,6 +63,7 @@ export function correspondence({db,auth,item,ref,fields,site,sheet,message}){
  const saved=item.reply
  add('h3',saved?'Approval email · '+saved.state:'Review and reply')
  add('p','From '+user.email+'  →  '+item.email)
+ if(saved?.messageId)add('p','Gmail message ID · '+saved.messageId)
  if(saved)add('p',saved.sender+' · '+(saved.at?.toDate()?.toLocaleString()||'Pending'))
  if(!item.consent||!safeAddress(item.email)){add('p','Check the contact address and consent before replying.');return box}
  const draft=saved||template(item,site)
@@ -73,13 +84,14 @@ export function correspondence({db,auth,item,ref,fields,site,sheet,message}){
  const run=async mode=>{
   const letter={subject:subject.value.trim(),body:body.value.trim()}
   if(!letter.subject||!letter.body){note.textContent='Enter a subject and message.';return}
+  if(waiting&&Date.now()-saved.at.toMillis()<120000){note.textContent='A send may still be in progress. Reopen this enquiry after two minutes.';return}
   if(mode==='draft'){
+   if(waiting&&!confirm('Check the sender’s Sent folder first. Are you sure this reply was not sent?'))return
    const url='mailto:'+encodeURIComponent(item.email)+'?subject='+encodeURIComponent(letter.subject)+'&body='+encodeURIComponent(letter.body)
    location.href=url
    note.textContent='After sending in your email app, use “Record manual send” to update the inbox.'
    return
   }
-  if(waiting&&Date.now()-saved.at.toMillis()<120000){note.textContent='A send may still be in progress. Reopen this enquiry after two minutes.';return}
   const manual=mode==='manual',approve=mode==='approve'
   if(!approve&&!confirm(manual?'Confirm you already sent this email to '+item.email+'?':(waiting?'Confirm that no message was sent previously. ':'')+'Approve and email '+item.email+' from '+user.email+'?'))return
   const values=fields()
@@ -97,7 +109,7 @@ export function correspondence({db,auth,item,ref,fields,site,sheet,message}){
   })
   const locks=Array.from(sheet.querySelectorAll('button,input,select,textarea')).filter(b=>!b.disabled)
   locks.forEach(b=>b.disabled=true)
-  let pending=false,accepted=false
+  let pending=false,accepted=false,declined=false
   try{
    if(approve||manual){await update(manual?'Sent manually':'');sheet.close();message(manual?'Reply marked as sent manually.':'Enquiry approved. No email was sent.');return}
    note.textContent='Waiting for Google permission…'
@@ -111,13 +123,14 @@ export function correspondence({db,auth,item,ref,fields,site,sheet,message}){
     method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
     body:JSON.stringify({raw}),signal:AbortSignal.timeout(30000),redirect:'error'
    })
-   if(!response.ok&&response.status<500){
+   if(response.status>=400&&response.status<500&&response.status!==408){
     await update('Failed','',true)
-    note.textContent='Approved. Google declined the email. Check Gmail API access or use your email app. Reopen the record to retry.'
+    declined=true
+    note.textContent='Approved, but no email was sent. '+await rejection(response)+' Reopen the enquiry to retry.'
     return
    }
    const id=(await response.json()).id
-   if(!response.ok||!id)throw Error('uncertain')
+   if(!response.ok||typeof id!=='string'||!id.trim())throw Error('uncertain')
    accepted=true
    await update('Sent',id,true)
    note.textContent='Approved and sent to '+item.email+'.'
@@ -125,13 +138,22 @@ export function correspondence({db,auth,item,ref,fields,site,sheet,message}){
    if(pending){
     if(!accepted)await update('Unconfirmed','',true).catch(()=>{})
     note.textContent=accepted?'Google accepted the email. Check Sent before updating this record.':'Could not confirm delivery. Check Sent before retrying.'
-   }else note.textContent=e.message==='conflict'?'The enquiry changed. Reopen it to review the latest reply.':'Nothing sent. Check Google permission and your connection, or use your email app.'
+   }else{
+    const errors={
+     'auth/popup-blocked':'Allow pop-ups for this site to authorise Gmail.',
+     'auth/popup-closed-by-user':'The Google permission window was closed.',
+     'auth/user-mismatch':'Choose the same Google account you used for Alevado.',
+     'auth/network-request-failed':'Check your connection and try again.',
+     'permission-denied':'Reload the inbox and verify your administrator access.'
+    }
+    note.textContent='Nothing sent. '+(e.message==='conflict'?'The enquiry changed. Reopen it to review the latest reply.':errors[e.code]||'Check Google permission and your connection, or use your email app.')
+   }
   }finally{
    locks.forEach(b=>b.disabled=false)
    if(pending&&sheet.open&&box.isConnected){
     actions.replaceChildren()
     sheet.querySelectorAll('button:not(:first-child),.primary,.remove,input,textarea,select').forEach(b=>b.disabled=true)
-    if(!accepted){
+    if(declined){
      const compose=add('button','Open email app',actions)
      compose.onclick=()=>run('draft')
     }
