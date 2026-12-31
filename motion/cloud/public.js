@@ -1,3 +1,4 @@
+import {validPDF} from './pdf'
 import {validate} from '../../editor/validate.cjs'
 import {db} from './base'
 import {doc,writeBatch,Bytes,serverTimestamp,onSnapshot} from 'firebase/firestore'
@@ -27,6 +28,16 @@ async function start(site){
  if(!draft)window.alevadoCloud=live
  const script=document.createElement('script')
  await stylesReady
+ script.onerror=()=>{
+  const notice=document.createElement('main'),retry=document.createElement('a')
+  notice.className='load-error'
+  notice.setAttribute('role','alert')
+  notice.textContent='The page couldn’t load. Check your connection and try again.'
+  retry.href='/'
+  retry.textContent='Reload Alevado'
+  notice.append(retry)
+  document.body.replaceChildren(notice)
+ }
  script.src=assets.motion
  document.head.append(script)
 }
@@ -40,6 +51,7 @@ else{
   else{Object.assign(window.alevado,{theme:site.theme,day:site.day});live.theme?.(site)}
  },()=>start())
 }
+const recent=new Map()
 async function submit(form,project){
  if(form.dataset.sending)return
  const contact=project==='contact'
@@ -53,31 +65,59 @@ async function submit(form,project){
  if(contact)Object.assign(data,{subject:value('Subject'),description:value('description')})
  else if(project)Object.assign(data,{company:value('Company'),projectType:value('Project type'),timeline:value('Timeline'),description:value('description'),brief:''})
  else Object.assign(data,{background:value('Background'),preferredTime:value('Preferred time'),format:value('format')})
- function report(s){out.textContent=s;out.scrollIntoView({block:'nearest'})}
- if(!navigator.onLine)return report('You are offline. Reconnect before sending.')
- if(!/^[+0-9() .-]+$/.test(data.phone)||data.phone.replace(/\D/g,'').length<7)return report('Enter a valid phone number, including your country code.')
- if(!/^[a-z\d.!#$%&'*+/=?^_`{|}~-]+@[a-z\d.-]+\.[a-z]{2,}$/i.test(data.email))return report('Enter a complete email address.')
- if(Object.entries(data).some(([key,val])=>key!=='brief'&&val===''))return report('Complete all required fields.')
- if(pdf?.name&&(!/\.pdf$/i.test(pdf.name)||pdf.size>768000||pdf.size<5||await pdf.slice(0,5).text()!=='%PDF-'))return report('Choose a PDF up to 750 KiB or remove the attachment.')
- if(form.dataset.sending)return
+ function report(text,state='error'){
+  out.dataset.state=state
+  out.setAttribute('role',state==='error'?'alert':'status')
+  out.textContent=text
+  out.scrollIntoView({block:'nearest'})
+ }
+ if(!navigator.onLine)return report('You’re offline. Reconnect and send again. Your details are still here.')
+ if(value('additional_site'))return report('We couldn’t verify this form. Turn off autofill and try again.')
+ const digits=data.phone.replace(/\D/g,'')
+ if(!/^[+0-9() .-]+$/.test(data.phone)||digits.length<7||digits.length>15)return report('Enter a phone number with 7 to 15 digits, including the country code.')
+ if(!/^[a-z\d.!#$%&'*+/=?^_{}|~-]+@[a-z\d.-]+\.[a-z]{2,}$/i.test(data.email)||/^\s*\.|\.\.|\.\@|@[.-]/.test(data.email))return report('Enter a complete email address, such as name@example.com.')
+ if(Object.entries(data).some(([key,val])=>key!=='brief'&&val==='')||!data.consent||(!contact&&!data.modules.length))return report('Complete all required fields and confirm that we may contact you.')
+ const invalidFile='Choose a valid PDF up to 750 KiB or remove the attachment.'
+ if(pdf?.name&&(!/\.pdf$/i.test(pdf.name)||pdf.size>768000))return report(invalidFile)
  form.dataset.sending='true'
- const id=form.dataset.reference||=crypto.randomUUID().replaceAll('-','')
- const pending=setTimeout(()=>report('Waiting for confirmation. Keep this window open. Your reference is '+id+'.'),7000)
- for(const el of form.elements)if(el!==out)el.disabled=true
- report('Sending your enquiry…')
+ let pending,sent=false
+ const controls=Array.from(form.elements).filter(el=>el!==out&&!el.disabled)
+ for(const el of controls)el.disabled=true
+ report('Sending…','pending')
  try{
+  const id=form.dataset.reference||=crypto.randomUUID().replaceAll('-','')
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data.kind+':'+digits))
+  const bucket=Array.from(new Uint8Array(hash,0,2),n=>n.toString(16).padStart(2,'0')).join('')
+  if(recent.has(bucket))return report('We already received an enquiry of this type. Wait 30 seconds before sending another.')
   const batch=writeBatch(db)
   if(pdf?.name){
-   data.brief=pdf.name.slice(0,-4).replace(/[^a-z0-9 _.-]/gi,'_').slice(0,130)+'.pdf'
-   batch.set(doc(db,'briefs',id),{name:data.brief,file:Bytes.fromUint8Array(new Uint8Array(await pdf.arrayBuffer()))})
+   const bytes=new Uint8Array(await pdf.arrayBuffer())
+   if(!validPDF(bytes))return report(invalidFile)
+   data.brief=(pdf.name.slice(0,-4).replace(/[^a-z0-9 _.-]/gi,'_').slice(0,130).trim()||'brief')+'.pdf'
+   batch.set(doc(db,'briefs',id),{name:data.brief,file:Bytes.fromUint8Array(bytes)})
   }
   batch.set(doc(db,'enquiries',id),data)
+  batch.set(doc(db,'throttle',bucket),{id,at:serverTimestamp()})
+  pending=setTimeout(()=>report('Waiting for confirmation. Keep this window open. Your reference is '+id+'.','pending'),7000)
   await batch.commit()
+  sent=true
+  recent.set(bucket,true)
+  setTimeout(()=>recent.delete(bucket),30000)
   form.replaceChildren(out)
-  report('Thank you, '+data.name+'. We received your '+data.kind+' enquiry. Your reference is '+id+'.')
- }catch{
-  for(const el of form.elements)el.disabled=false
-  delete form.dataset.sending
-  report('We couldn’t confirm your enquiry. Please try again or contact us directly.')
- }finally{clearTimeout(pending)}
+  report('Thank you, '+data.name+'. We received your '+(contact?'message':data.kind+' enquiry')+'. Your reference is '+id+'.','success')
+ }catch(e){
+  const errors={
+   'permission-denied':'We couldn’t verify this submission. Wait 30 seconds, check your details and try again. If the problem continues, contact us directly.',
+   'resource-exhausted':'We’ve reached our submission limit. Please contact us directly or try again later.',
+   'unavailable':'The service is temporarily unavailable. Check your connection and try again.',
+   'unauthenticated':'Verification expired. Reload the page and try again.'
+  }
+  report(Object.hasOwn(errors,e.code)?errors[e.code]:'We couldn’t confirm delivery. Please try again or contact us directly.')
+ }finally{
+  clearTimeout(pending)
+  if(!sent){
+   for(const el of controls)el.disabled=false
+   delete form.dataset.sending
+  }
+ }
 }

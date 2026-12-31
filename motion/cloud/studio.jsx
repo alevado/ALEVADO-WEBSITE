@@ -154,14 +154,16 @@ function Studio({auth,db,detail,editor,stages}){
  },[])
  useEffect(()=>{
   const disconnect=()=>state('Offline')
+  const reconnect=()=>state('Connecting')
   window.addEventListener('offline',disconnect)
+  window.addEventListener('online',reconnect)
   const stop=onSnapshot(query(collection(db,'enquiries'),orderBy('createdAt','desc'),limit(capacity+1)),{includeMetadataChanges:true},s=>{
-   state(s.metadata.fromCache?'Connecting':'Live')
+   state(!navigator.onLine?'Offline':s.metadata.fromCache?'Connecting':'Live')
    if(!s.metadata.fromCache)connected(true)
    canLoad(s.size>capacity)
    setRows(s.docs.slice(0,capacity).map(d=>({...d.data(),id:d.id})))
   },e=>{state('Unavailable');setRows([]);connected(false);if(e.code==='permission-denied')editor.leave()})
-  return ()=>{stop();window.removeEventListener('offline',disconnect)}
+  return ()=>{stop();window.removeEventListener('offline',disconnect);window.removeEventListener('online',reconnect)}
  },[capacity])
  useEffect(()=>onSnapshot(collection(db,'workspace'),s=>setTasks(s.docs.map(d=>({...d.data(),id:d.id}))),()=>message('Workspace data is unavailable. Reload to reconnect.')),[])
  useEffect(()=>{if(!notice)return;const t=setTimeout(()=>tell(null),8000);return()=>clearTimeout(t)},[notice])
@@ -204,7 +206,7 @@ function Studio({auth,db,detail,editor,stages}){
  const openRow=row=>{close();detail(row,item=>{
   if((letter.body||letter.image)&&!confirm('Replace the current letter draft and clear its signature?'))return
   setLetter(blankLetter(editor.live,item));go('Letterhead')
- },editor.live)}
+ },editor.live,message)}
  const events=[...rows.filter(r=>r.followUp&&open(r)).map(r=>({id:r.id,day:r.followUp,time:'',title:r.company||r.name,label:(r.subject||r.modules.join(', '))+' · '+r.status,select:()=>openRow(r)})),
  ...tasks.filter(r=>r.day&&['Planned','Sent','Overdue'].includes(r.status)).map(r=>({...r,label:r.type==='Invoices'?'Invoice due':r.memo||'Meeting',select:()=>setPanel(r)}))]
  const metrics=useMemo(()=>summary(rows,days,now),[rows,days,now])

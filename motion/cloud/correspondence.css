@@ -29,6 +29,7 @@
 .letter-tools summary{cursor:pointer;font-weight:650;padding:13px 0;border-top:1px solid #35162420;list-style:revert}
 .letter-tools summary svg{display:inline-block;vertical-align:middle;margin-right:8px}
 .letter-tools .actions{flex-wrap:wrap;justify-content:flex-start}
+.letter-tools [role=status]{color:#096454;font-weight:650}
 .letter-tools [role=alert]{color:#891a37;font-weight:650}
 .letter-tools input,.letter-tools select,.letter-tools textarea,.letter-tools label,.letter-tools details,.letter-tools>*,.letter-tools{min-width:0;max-width:100%}
 .letter-tools input[type=file]{font-size:12px;padding:10px}

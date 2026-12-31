@@ -8,13 +8,38 @@ try{
  const account=(email,provider='google.com',verified=true)=>test.authenticatedContext('test-'+Math.random(),{email,email_verified:verified,firebase:{sign_in_provider:provider}}).firestore()
  const first=account('admin@example.com'),second=account('second@example.com')
  const id=crypto.randomUUID().replaceAll('-','')
- const lead={kind:'course',name:'QA',phone:'+91 0000000000',email:'qa@example.com',modules:['MM'],consent:true,status:'New',createdAt:serverTimestamp(),background:'Operations',preferredTime:'Evening',format:'Online'}
+ const lead={kind:'course',name:'QA',phone:'+91 '+require('node:crypto').randomInt(1000000000,9999999999),email:'qa@example.com',modules:['MM'],consent:true,status:'New',createdAt:serverTimestamp(),background:'Operations',preferredTime:'Evening',format:'Online'}
  const ref=db=>doc(db,'enquiries',id)
- const invalid=data=>assertFails(setDoc(doc(guest,'enquiries',crypto.randomUUID().replaceAll('-','')),{...lead,...data}))
+ const slot=d=>require('node:crypto').createHash('sha256').update(d.kind+':'+d.phone.replace(/\D/g,'')).digest('hex').slice(0,4)
+ function submit(d,key=crypto.randomUUID().replaceAll('-',''),file,bucket=slot(d)){
+  const batch=require('firebase/firestore').writeBatch(guest)
+  batch.set(doc(guest,'enquiries',key),d)
+  batch.set(doc(guest,'throttle',bucket),{at:serverTimestamp(),id:key})
+  if(file)batch.set(doc(guest,'briefs',key),{name:d.brief,file:require('firebase/firestore').Bytes.fromUint8Array(file)})
+  return batch.commit()
+ }
+ const invalid=data=>assertFails(submit({...lead,...data}))
  const item=db=>doc(db,'workspace',id)
  const schedule={title:'Call',day:'2026-12-30',time:'13:00',type:'Schedule',status:'Planned',memo:'',amount:'',revision:1,updatedAt:serverTimestamp()}
- await assertSucceeds(setDoc(ref(guest),lead))
+ await assertFails(setDoc(ref(guest),lead))
  for(const data of [{consent:false},{modules:['BAD']},{email:'not valid'},{status:'Won'},{notes:'Not allowed'},{createdAt:new Date(0)}])await invalid(data)
+ await invalid({phone:'1234567890123456'})
+ await invalid({email:'test..bad@example.com'})
+ await assertFails(submit(lead,id,null,slot(lead)==='abcd'?'0000':'abcd'))
+ await assertSucceeds(submit(lead,id))
+ await assertFails(getDoc(doc(guest,'throttle',slot(lead))))
+ await invalid({phone:lead.phone.replace(' ','-')})
+ const project={kind:'project',name:lead.name,email:lead.email,phone:lead.phone,status:'New',createdAt:serverTimestamp(),modules:['MM'],company:'QA',projectType:'Implementation',timeline:'July',description:'Demo',consent:true,brief:'plan.pdf'}
+ const plan=crypto.randomUUID().replaceAll('-','')
+ const bytes=Buffer.alloc(768000,32)
+ await assertFails(submit(project,plan,bytes))
+ bytes.write('%PDF-1.7')
+ bytes.write('%%EOF',bytes.length-5)
+ await assertSucceeds(submit(project,plan,bytes))
+ await assertFails(getDoc(doc(guest,'briefs',plan)))
+ await assertSucceeds(getDoc(doc(second,'briefs',plan)))
+ await deleteDoc(doc(first,'briefs',plan))
+ await deleteDoc(doc(first,'enquiries',plan))
  for(const db of [guest,account('outsider@example.com'),account('admin@example.com','password'),account('admin@example.com','google.com',false)]){
   await assertFails(getDoc(item(db)))
   await assertFails(setDoc(item(db),schedule))
@@ -32,6 +57,11 @@ try{
   await assertSucceeds(getDoc(doc(db,'private/editor')))
   await assertFails(updateDoc(ref(db),{email:'forged@example.com'}))
  }
+ const live=doc(first,'site/published'),editor=doc(second,'private/editor')
+ const version=(await getDoc(live)).data()?.version||0
+ const revision=(await getDoc(editor)).data()?.revision||0
+ await assertFails(setDoc(live,{json:'{}',version:version+2}))
+ await assertFails(setDoc(editor,{draft:null,revision:revision+2}))
  await assertFails(setDoc(item(first),{...schedule,status:'Paid'}))
  await assertSucceeds(setDoc(item(first),schedule))
  await assertSucceeds(getDoc(item(second)))
@@ -43,8 +73,8 @@ try{
  await assertFails(setDoc(doc(guest,'briefs',id),{name:'orphan.pdf',file}))
  const message=doc(guest,'enquiries',crypto.randomUUID().replaceAll('-',''))
  const contact={kind:'contact',status:'New',email:lead.email,name:lead.name,phone:lead.phone,createdAt:serverTimestamp(),modules:[],consent:true,subject:'Hours',description:'When are you open?'}
- await assertSucceeds(setDoc(message,contact))
- await invalid({...contact,modules:['MM']})
+ await assertFails(submit({...contact,modules:['MM']}))
+ await assertSucceeds(submit(contact,message.id))
  await assertFails(updateDoc(message,{status:'Approved'}))
  const response={status:'Approved',updatedBy:'admin@example.com',updatedAt:serverTimestamp(),notes:'',assignee:'',followUp:'',reply:{subject:'Re',body:'Review',sender:'admin@example.com',at:serverTimestamp(),attempt:crypto.randomUUID(),messageId:'',state:'Sending'}}
  const target=doc(first,'enquiries',message.id)
@@ -55,6 +85,6 @@ try{
  await assertSucceeds(deleteDoc(target))
  await assertSucceeds(deleteDoc(item(second)))
  await assertSucceeds(deleteDoc(ref(second)))
- console.log('PASS anonymous create, invalid form rejection, verified Google admins, private attachments, immutable contact data, publishing boundaries, workspace roles and conflicting edits')
+ console.log('PASS paired throttle, duplicate detection, maximum PDF, anonymous create, invalid form rejection, verified Google admins, private attachments, immutable contact data, publishing boundaries, workspace roles and conflicting edits')
 }finally{await test.cleanup()}
 })().catch(e=>{console.error(e.message);process.exitCode=1})

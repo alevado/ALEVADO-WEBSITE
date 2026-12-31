@@ -7,6 +7,28 @@ service cloud.firestore {
     && request.auth.token.email in __ADMIN_EMAILS__;
   }
   function text(s,n) { return s is string && s.size()>0 && s.size()<=n && s.matches('.*[^\\s].*'); }
+  // A bounded, private table. Slot IDs contain no email address or phone number.
+  function slot(d) {
+   return hashing.sha256(d.kind+':'+d.phone.replace('[^0-9]','')).toHexString().lower()[0:4];
+  }
+  function coupled(id,d) {
+   let bucket=slot(d);
+   let marker=getAfter(/databases/$(database)/documents/throttle/$(bucket)).data;
+   return marker.at==request.time && marker.id==id;
+  }
+  match /throttle/{bucket} {
+   function matchesNewEnquiry(data) {
+    let path=/databases/$(database)/documents/enquiries/$(data.id);
+    return !exists(path) && getAfter(path).data.createdAt==request.time
+     && slot(getAfter(path).data)==bucket;
+   }
+   allow create,update: if bucket.matches('^[0-9a-f]{4}$')
+    && request.resource.data.keys().hasOnly(['at','id'])
+    && request.resource.data.at==request.time
+    && request.resource.data.id.matches('^[0-9a-f]{32}$')
+    && (resource==null || request.time>=resource.data.at+duration.value(30,'s'))
+    && matchesNewEnquiry(request.resource.data);
+  }
   function publishedCodes() {
    let path = /databases/$(database)/documents/site/published;
    let defaults = ['MM','SD','FICO','PP','QM','EWM','VMS','DBM'];
@@ -15,8 +37,9 @@ service cloud.firestore {
   function lead(d) {
    return d.keys().hasOnly(['kind','name','email','phone','modules','consent','createdAt','status','company','projectType','timeline','description','brief','background','preferredTime','format','subject'])
     && d.status == 'New' && d.createdAt == request.time && d.consent == true
-    && text(d.name,100) && text(d.email,200) && d.email.matches('^[^\\s@]+@[^\\s@]+[.][^\\s@]+$')
-    && d.phone is string && d.phone.matches('^[+0-9() .-]{7,28}$') && d.phone.replace('[^0-9]','').size()>=7
+    && text(d.name,100) && text(d.email,200) && d.email.matches("^[A-Za-z0-9.!#$%&'*+/=?^_{}|~-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$")
+    && !d.email.matches('.*[.][.].*') && !d.email.matches('^[.].*|.*[.]@.*|.*@[.-].*')
+    && d.phone is string && d.phone.matches('^[+0-9() .-]{7,28}$') && d.phone.replace('[^0-9]','').size()>=7 && d.phone.replace('[^0-9]','').size()<=15
     && d.modules is list && d.modules.size()<=16 && (d.modules.size()>0 || d.kind=='contact')
     && d.modules.toSet().size()==d.modules.size()
     && (d.modules.size()==0 || d.modules.hasOnly(publishedCodes()))
@@ -37,6 +60,7 @@ service cloud.firestore {
   }
   match /enquiries/{id} {
    allow create: if id.matches('^[a-f0-9]{32}$') && lead(request.resource.data)
+    && coupled(id,request.resource.data)
     && (request.resource.data.get('brief','') == '' ||
      getAfter(/databases/$(database)/documents/briefs/$(id)).data.name == request.resource.data.brief);
    allow read,delete: if admin();
@@ -56,13 +80,15 @@ service cloud.firestore {
     && text(request.resource.data.name,140) && request.resource.data.name.matches('^[a-zA-Z0-9 _.-]+[.]pdf$')
     && request.resource.data.file is bytes && request.resource.data.file.size()>4
     && request.resource.data.file.size()<=768000
+    && request.resource.data.file.toBase64().matches('^JVBERi0[xy].*')
     && !exists(/databases/$(database)/documents/enquiries/$(id))
     && getAfter(/databases/$(database)/documents/enquiries/$(id)).data.brief==request.resource.data.name;
    allow get, delete: if admin();
   }
   match /site/published {
    allow get: if true;
-   allow write: if admin() && request.resource.data.keys().hasOnly(['json','version','codes'])
+   allow create,update: if admin() && request.resource.data.keys().hasOnly(['json','version','codes'])
+    && request.resource.data.version==(resource==null?1:resource.data.version+1)
     && request.resource.data.get('codes',[]) is list && request.resource.data.get('codes',[]).size()<=16
     && request.resource.data.json is string && request.resource.data.json.size()<100000 && request.resource.data.version is int;
   }
@@ -84,7 +110,8 @@ service cloud.firestore {
   }
   match /private/editor {
    allow get: if admin();
-   allow write: if admin() && request.resource.data.keys().hasOnly(['draft','history','revision'])
+   allow create,update: if admin() && request.resource.data.keys().hasOnly(['draft','history','revision'])
+    && request.resource.data.revision==(resource==null?1:resource.data.get('revision',0)+1)
     && request.resource.data.revision is int
     && (request.resource.data.draft==null || (request.resource.data.draft is string && request.resource.data.draft.size()<100000))
     && request.resource.data.get('history','[]') is string && request.resource.data.get('history','[]').size()<=700000;

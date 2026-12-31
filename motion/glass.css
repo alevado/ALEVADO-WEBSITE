@@ -516,6 +516,14 @@ footer>a:last-child{flex:none}
 @media(max-height:620px) and (min-width:561px){
  .dock-panel{--panel-top:calc(max(env(safe-area-inset-top),5px) + 56px)}
 }
+dialog .guard-field{position:absolute!important;clip-path:inset(100%);width:1px;height:1px;overflow:hidden;pointer-events:none}
+dialog .protection{font-size:.82rem;line-height:1.6;opacity:.85}
+dialog .protection a{text-decoration:underline}
+dialog output[data-state]{display:block;border-left:3px solid var(--notice-color,#79bdee);padding:.8em 1em;background:color-mix(in srgb,var(--notice-color,#79bdee) 11%,transparent);border-radius:0 12px 12px 0}
+dialog output[data-state=error]{--notice-color:#e05d59}
+dialog output[data-state=success]{--notice-color:#27b595}
+.load-error{position:fixed;inset:0;padding:15vh 8%;background:#10171e;color:#fff}
+.load-error a{display:block;margin-top:1em;text-decoration:underline}
 
 
 

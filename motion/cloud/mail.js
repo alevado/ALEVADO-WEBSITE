@@ -44,7 +44,7 @@ async function sendPermission(user){
  return token
 }
 
-export function correspondence({db,auth,item,ref,fields,site,sheet}){
+export function correspondence({db,auth,item,ref,fields,site,sheet,message}){
  const user=auth.currentUser,box=document.createElement('section')
  box.className='correspondence'
  const add=(tag,text='',parent=box)=>{
@@ -99,7 +99,7 @@ export function correspondence({db,auth,item,ref,fields,site,sheet}){
   locks.forEach(b=>b.disabled=true)
   let pending=false,accepted=false
   try{
-   if(approve||manual){await update(manual?'Sent manually':'');sheet.close();return}
+   if(approve||manual){await update(manual?'Sent manually':'');sheet.close();message(manual?'Reply marked as sent manually.':'Enquiry approved. No email was sent.');return}
    note.textContent='Waiting for Google permission…'
    const raw=mime(user.email,item.email,letter.subject,letter.body)
    const token=await sendPermission(user)

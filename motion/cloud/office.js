@@ -1,3 +1,4 @@
+import {validPDF} from './pdf'
 import {correspondence} from './mail'
 import {mountStudio} from './studio.jsx'
 import {app,db} from './base'
@@ -22,13 +23,24 @@ function login(){
  sessionStorage.removeItem('site-preview')
  const wrap=el('div','','auth'),box=el('div'),card=el('section','','sheet signin')
  const info=el('p',message||'Use your authorised Google account to open the private workspace.')
+ info.setAttribute('role','status')
  const enter=btn('Continue with Google',async()=>{
+  if(!navigator.onLine){info.textContent='You’re offline. Reconnect before signing in.';return}
   enter.disabled=true
+  info.textContent='Waiting for Google sign-in…'
   try{
    const provider=new GoogleAuthProvider()
    provider.setCustomParameters({prompt:'select_account'})
    await signInWithPopup(auth,provider)
-  }catch(e){info.textContent=e.code==='auth/popup-closed-by-user'?'Sign-in cancelled.':'Google sign-in is unavailable. Allow pop-ups and try again.'}
+  }catch(e){
+   const errors={
+    'auth/popup-closed-by-user':'Sign-in cancelled. You can try again.',
+    'auth/popup-blocked':'Allow pop-ups for this site and try again.',
+    'auth/too-many-requests':'Too many attempts. Wait a few minutes before trying again.',
+    'auth/network-request-failed':'Connection lost. Reconnect and try again.'
+   }
+   info.textContent=errors[e.code]||'Google sign-in is unavailable. Please try again later.'
+  }
   finally{enter.disabled=false}
  },'primary')
  card.append(el('small','ALEVADO   /   WORKSPACE'),el('h2','Administrator sign-in'),info,enter)
@@ -88,12 +100,13 @@ function options(values){
  for(const value of values)sel.add(new Option(value,value))
  return sel
 }
-function detail(item,write,site){
+function detail(item,write,site,message){
  const {id,kind}=item
  const ref=doc(db,'enquiries',id),brief=doc(db,'briefs',id)
  const head=el('div','','row')
  head.append(el('strong',kind==='contact'?'Incoming message':kind==='project'?'Project enquiry':'Course enquiry'),btn('Close',()=>sheet.close()))
  const dl=el('dl'),notify=el('p','','feedback')
+ notify.setAttribute('role','alert')
  const field=(title,value)=>{
   if(value==null||value==='')return
   dl.append(el('dt',title),el('dd',value))
@@ -108,7 +121,7 @@ function detail(item,write,site){
  if(item.brief)panel.append(btn('Download '+item.brief,async()=>{
   try{
    const file=(await getDocFromServer(brief)).data().file.toUint8Array()
-   if(new TextDecoder().decode(file.slice(0,5))!=='%PDF-')throw Error()
+   if(!validPDF(file))throw Error()
    const a=el('a');a.href=URL.createObjectURL(new Blob([file],{type:'application/octet-stream'}))
    a.download='Brief-'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
   }catch{notify.textContent='The attachment is unavailable or invalid.'}
@@ -133,7 +146,7 @@ function detail(item,write,site){
     if(!current||current.updatedAt?.toMillis()!==item.updatedAt?.toMillis())throw Error('conflict')
     tx.update(ref,{status:status.value,notes:notes.value,followUp:follow.value,assignee:owner.value,updatedBy:auth.currentUser.email,updatedAt:serverTimestamp()})
    })
-   sheet.close()
+   sheet.close();message('Enquiry changes saved.')
   }catch(e){notify.textContent=e.message==='conflict'?'This record changed. Reopen it before saving.':'Unable to save. Check the connection and try again.'}
   finally{save.disabled=false}
  },'primary')
@@ -143,15 +156,15 @@ function detail(item,write,site){
     const current=(await tx.get(ref)).data()
     if(!current||current.updatedAt?.toMillis()!==item.updatedAt?.toMillis())throw Error('changed')
     tx.delete(ref);if(current.brief)tx.delete(brief)
-   });sheet.close()}
-  catch{notify.textContent='Could not delete the enquiry.'}
+   });sheet.close();message('Enquiry deleted.')}
+  catch(e){notify.textContent=e.message==='changed'?'This record changed. Reopen it before deleting.':'Could not delete the enquiry. Check your connection and try again.'}
  },'remove')
  const actions=el('div','','row');actions.append(save,remove)
  const letter=btn('Create letter',()=>{sheet.close();write(item)})
  actions.insertBefore(letter,remove)
  panel.append(controls,notify,actions)
  const fields=()=>({status:status.value,notes:notes.value,assignee:owner.value,followUp:follow.value})
- panel.append(correspondence({db,auth,item,ref,fields,site,sheet}))
+ panel.append(correspondence({db,auth,item,ref,fields,site,sheet,message}))
  sheet.showModal();sheet.scrollTop=0
 }
 

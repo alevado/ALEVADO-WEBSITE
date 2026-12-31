@@ -115,7 +115,7 @@ export function Letters({site,doc:d,change}){
   try{
    const blob=await pdf(d),url=URL.createObjectURL(blob),link=document.createElement('a')
    link.href=url;link.download=(d.reference||d.type).replace(/[^\w.-]/g,'_')+'.pdf'
-   link.click();setTimeout(()=>URL.revokeObjectURL(url),60000)
+   link.click();warn('PDF ready. Check your downloads.');setTimeout(()=>URL.revokeObjectURL(url),60000)
   }catch{warn('PDF generation failed. Check the connection and signature, then try again.')}
   finally{setBusy(false)}
  }
@@ -123,7 +123,7 @@ export function Letters({site,doc:d,change}){
  <section className="pane letter-tools">
  <div className="actions"><button className="dark" disabled={busy} onClick={generate}><Download/>{busy?'Preparing…':'Download A4 PDF'}</button>
  <button onClick={()=>{if(confirm('Clear this letter and signature?')){warn('');change(blankLetter(site))}}}><FilePlus2/>New</button></div>
- {error&&<p role="alert">{error}</p>}
+ {error&&<p role={error.startsWith('PDF ready')?'status':'alert'}>{error}</p>}
  <p>Private draft for this tab. Download before refreshing or signing out.</p>
  <label>Template<select aria-label="Template" value={d.type} onChange={e=>template(e.target.value)}>{templates.map(t=><option key={t}>{t}</option>)}</select></label>
  <div className="letter-pair issue"><label>Issue date<input type="date" {...value('day')}/></label>{input('reference','Reference',60)}</div>
