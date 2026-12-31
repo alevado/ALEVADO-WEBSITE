@@ -88,7 +88,7 @@ function enquiryForm(business,code){
 }
 function enquire(b,code){modal(b?site.project:site.course,enquiryForm(b,code))}
 const nav=[[labels.menuModules,'mm'],[labels.menuConsulting,'consulting'],[labels.menuTraining,'training'],[labels.menuOutcomes,'outcomes'],[labels.menuQuestions,'questions']]
-function Links(){return nav.filter(([,id])=>!site.hidden.includes(id)).map(([name,id])=><a key={id} onClick={close} href={'#'+id}>{name}</a>)}
+function Links(){return nav.filter(([,id])=>!site.hidden.includes(id)).map(([name,id])=><a key={id} href={'#'+id}>{id==='mm'?<span>{name}</span>:name}</a>)}
 function jump(i,k){
  const section=all('.chapter')[i+1]
  const top=section.offsetTop+q('#factory').offsetTop
@@ -173,7 +173,7 @@ function After(){
 }
 function App(){
  return <>
- <Dock {...{Logo,Links,modal,close,state,labels}}/>
+ <Dock {...{Logo,Links,state,labels}}/>
  <main><div id="factory">
  <section className="chapter opening" id="home"><div className="strip"><div className="screen">
  <Film/>
@@ -280,8 +280,11 @@ function start(){
    target.style.setProperty('--my',(dy*100).toFixed(1)+'%')
   })
  },{passive:true})
+ const features=all('main > .feature')
+ let positions=[]
  let resetNav=false
  function measure(){
+ positions=features.map(el=>({id:el.id,top:el.getBoundingClientRect().top+scrollY}))
  journeys.forEach(j=>{
   j.middle=j.steps.map(el=>el.getBoundingClientRect().top+scrollY+el.offsetHeight/2)
  })
@@ -319,8 +322,6 @@ function start(){
  bar.style.transform='scaleX('+progress+')'
  const home=snapshot[0]
  const boundary=(home.start+home.len+home.end)/2
- updateNavigation(Math.min(max,y),boundary,progress,resetNav)
- resetNav=false
  for(let i=0;i<snapshot.length;i++){
  const it=snapshot[i],{el,screen,photo,intro,track,start,len,end,lead}=it
  const entry=i?ease((y-start+lead)/Math.max(1,lead)):1
@@ -351,6 +352,16 @@ function start(){
  intro.style.opacity=track.style.opacity=appear
  el.style.zIndex=selected?'2':'1'
  }
+ // The film controller owns the chapter crossover. Below it, use the
+ // visible, published section order and cached positions, including custom sections.
+ let locationId=snapshot[Math.max(0,active)].el.id
+ const marker=y+innerHeight*.38
+ for(const item of positions){
+  if(item.top>marker&&y<max-1)break
+  locationId=item.id
+ }
+ updateNavigation(Math.min(max,y),boundary,progress,resetNav,locationId)
+ resetNav=false
  renderFilm(y<snapshot.at(-1).end+innerHeight?active:-1)
  }
  syncMode();entrances();watchAppearance()

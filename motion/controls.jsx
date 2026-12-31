@@ -1,5 +1,5 @@
 import React from 'react'
-import {ArrowUp,ArrowUpRight,Menu} from 'lucide-react'
+import {ArrowUp,ArrowUpRight,House,Layers,BriefcaseBusiness,GraduationCap,Users,ChartNoAxesCombined,CircleHelp,Mail,FileText} from 'lucide-react'
 import {modules} from './content'
 import {MagnificationDock} from './MagnificationDock'
 const themes=[
@@ -48,11 +48,43 @@ export function watchAppearance(){
  window.addEventListener('pageshow',e=>{if(e.persisted)sync()})
 }
 
-export function Dock({Logo,Links,modal,close,state,labels}){
- function menu(){
- modal('Explore Alevado',<><nav className="mobile"><a href="#home" onClick={close}>{labels.menuHome}</a><Links/><a href="#contact" onClick={close}>{labels.menuContact} <ArrowUpRight/></a></nav>
- <nav className="quick" aria-label="Jump to a module">{modules.map(([code,name])=><a key={code} title={name} href={'#'+code.toLowerCase()} onClick={close}>{code}</a>)}</nav></>)
- }
+const icons={home:House,modules:Layers,consulting:BriefcaseBusiness,training:GraduationCap,entry:Users,outcomes:ChartNoAxesCombined,questions:CircleHelp,contact:Mail}
+
+function Directory({labels}){
+ const site=window.alevado
+ const names={home:labels.menuHome,modules:labels.menuModules,consulting:labels.menuConsulting,
+  training:labels.menuTraining,entry:labels.entry.replaceAll('|',' '),outcomes:labels.menuOutcomes,
+  questions:labels.menuQuestions,contact:labels.menuContact}
+ for(const item of site.custom||[])names[item.id]=item.title.replaceAll('|',' ')
+ const sections=['home','modules',...site.sections.filter(id=>!site.hidden.includes(id))]
+ return <div className="dock-panel" id="dock-panel" role="region" aria-label="Explore Alevado" inert>
+  <div className="dock-pane">
+   <div className="dock-group">
+    <h2>Sections</h2>
+    <nav className="dock-sections" aria-label="Website sections">
+     {sections.map((id,i)=>{
+      const Icon=icons[id]||FileText
+      return <a key={id} href={'#'+(id==='modules'?'mm':id)} data-section={id} style={{'--row':Math.min(i,7)}}>
+       <Icon aria-hidden="true"/><span>{names[id]}</span>
+      </a>
+     })}
+    </nav>
+   </div>
+   <div className="dock-group">
+    <h2><img src="companies/sap.svg" alt="SAP"/>Modules</h2>
+    <nav className="dock-modules" aria-label="SAP modules">
+     {modules.map(([code,name],i)=><a href={'#'+code.toLowerCase()} key={code}
+      aria-label={'SAP '+code+' · '+name} data-code={code} style={{'--row':i}}>
+      <strong>{code}</strong><span>{name}</span>
+     </a>)}
+    </nav>
+    <p className="module-name" aria-hidden="true"/>
+   </div>
+  </div>
+ </div>
+}
+
+export function Dock({Logo,Links,state,labels}){
  return <><header className="site-nav">
  <div className="nav-wide">
   <Logo navigation/>
@@ -60,7 +92,12 @@ export function Dock({Logo,Links,modal,close,state,labels}){
   <a className="contactlink" href="#contact">{labels.menuContact} <ArrowUpRight/></a>
  </div>
  <MagnificationDock enabled={!state.still} items={[
- {id:'menu',label:'Menu',onClick:menu,className:'menu',dialog:true,icon:<Menu/>}
+ {id:'menu',label:'Menu',className:'menu',controls:'dock-panel',icon:<>
+   <span className="dock-location" aria-hidden="true"/>
+   <svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" strokeLinecap="round">
+    <path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>
+   </svg>
+  </>}
  ]}>
   <a className="dock-top" href="#home" aria-label="Back to top">
    <svg className="dock-ring" viewBox="0 0 40 40" fill="none" aria-hidden="true">
@@ -69,7 +106,101 @@ export function Dock({Logo,Links,modal,close,state,labels}){
    <ArrowUp aria-hidden="true"/>
   </a>
  </MagnificationDock>
- </header><div className="progress"/></>
+ </header><Directory labels={labels}/><div className="progress"/></>
+}
+
+// The panel is a disclosure, so the page remains scrollable while it is open.
+function directory(header,menu,wide,onClose){
+ const panel=document.getElementById('dock-panel')
+ const sections=Array.from(panel.querySelectorAll('[data-section]'))
+ const shortcuts=Array.from(panel.querySelectorAll('[data-code]'))
+ const main=Array.from(wide.querySelectorAll('a'))
+ const label=menu.querySelector('.dock-location')
+ const caption=panel.querySelector('.module-name')
+ const moduleLink=wide.querySelector('[href="#mm"]')
+ const pane=panel.querySelector('.dock-pane')
+ let last='',expanded=false
+ function setOpen(next,restore=false){
+  if(expanded===next)return
+  expanded=next
+  menu.setAttribute('aria-expanded',String(next))
+  panel.inert=!next
+  panel.classList.toggle('is-open',next)
+  header.classList.toggle('has-panel',next)
+  if(next){
+   pane.scrollTop=0
+   const current=panel.querySelector('.dock-modules [aria-current]')||panel.querySelector('.dock-sections [aria-current]')
+   if(current&&current.offsetTop+current.offsetHeight>pane.clientHeight)
+    pane.scrollTop=Math.max(0,current.offsetTop-pane.clientHeight/2)
+  }else{
+   if(restore)menu.focus({preventScroll:true})
+   onClose()
+  }
+ }
+ menu.addEventListener('click',()=>setOpen(!expanded))
+ menu.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||(expanded&&e.key==='Tab'&&!e.shiftKey)){
+   e.preventDefault()
+   setOpen(true)
+   sections[0].focus()
+  }
+ })
+ panel.addEventListener('keydown',e=>{
+  if(e.key==='Tab'&&e.shiftKey&&e.target===sections[0]){
+   e.preventDefault()
+   menu.focus({preventScroll:true})
+  }
+ })
+ panel.addEventListener('click',e=>{
+  if(e.target.closest('a'))setOpen(false,e.detail===0)
+ })
+ const outside=e=>{
+  if(expanded&&!panel.contains(e.target)&&!menu.contains(e.target))setOpen(false)
+ }
+ document.addEventListener('click',outside,true)
+ document.addEventListener('focusin',outside)
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&expanded){e.preventDefault();setOpen(false,true)}
+ })
+ const select=(links,current)=>{
+  for(const link of links){
+   if(link===current)link.setAttribute('aria-current','location')
+   else link.removeAttribute('aria-current')
+  }
+ }
+ function highlight(id){
+  if(id===last)return
+  last=id
+  const active=shortcuts.find(a=>a.hash==='#'+id)
+  const key=active?'modules':id
+  const section=sections.find(a=>a.dataset.section===key)
+  select(sections,section)
+  select(shortcuts,active)
+  select(main,active?moduleLink:main.find(a=>a.hash==='#'+id))
+  const title=active?'SAP '+active.dataset.code:section?.textContent||''
+  header.dataset.location=id
+  label.textContent=title
+  label.title=title
+  menu.setAttribute('aria-label',title?'Menu · '+title:'Menu')
+  caption.textContent=active?.querySelector('span').textContent||''
+  if(moduleLink&&active){
+   moduleLink.setAttribute('href',active.hash)
+   moduleLink.dataset.current=title
+   moduleLink.setAttribute('aria-label',title+' · '+moduleLink.textContent)
+  }else if(moduleLink){
+   moduleLink.setAttribute('href','#mm')
+   delete moduleLink.dataset.current
+   moduleLink.removeAttribute('aria-label')
+  }
+  if(!document.body.classList.contains('still')){
+   for(const el of expanded?[label,caption]:[label]){
+    el.getAnimations().filter(a=>a.id==='location').forEach(a=>a.cancel())
+    if(el.textContent)el.animate([{opacity:.45,translate:'0 3px'},{opacity:1,translate:'0 0'}],
+     {id:'location',duration:200,easing:'ease-out'})
+   }
+  }
+ }
+ return {highlight,get open(){return expanded},close:()=>setOpen(false)}
 }
 
 // Ignore small reversals from trackpad inertia and rubber-band scrolling.
@@ -79,6 +210,15 @@ export function navigation(header){
  const menu=header.querySelector('.menu')
  const top=header.querySelector('.dock-top')
  const ring=top.querySelector('circle:last-child')
+ let overHero=false
+ const panel=directory(header,menu,wide,()=>{
+  if(compact&&overHero){
+   compact=false
+   extreme=scrollY
+   header.classList.remove('docked')
+   activate()
+  }
+ })
  const narrow=matchMedia('(max-width:990px)')
  let compact=null,extreme=0,viewport=innerWidth,reflow=0
  // Rotation can re-anchor the document by thousands of pixels. Ignore that
@@ -102,12 +242,16 @@ export function navigation(header){
   if(needsMenu)menu.focus({preventScroll:true})
   if(needsHome)wide.querySelector('.logo').focus({preventScroll:true})
  }
- narrow.addEventListener('change',activate)
- return (y,boundary,progress,reset)=>{
+ narrow.addEventListener('change',()=>{panel.close();activate()})
+ return (y,boundary,progress,reset,id)=>{
+  overHero=y<=boundary-16
+  panel.highlight(id)
   const initial=compact===null
   let next=compact
   if(initial||reset||reflow){
    next=y>=boundary
+   extreme=y
+  }else if(panel.open&&compact&&(!narrow.matches||y>=boundary)){
    extreme=y
   }else if(compact){
    extreme=Math.max(extreme,y)
@@ -116,6 +260,7 @@ export function navigation(header){
    extreme=Math.min(extreme,y)
    if(y>=boundary&&y-extreme>=40)next=true
   }
+  if(panel.open&&compact&&!narrow.matches)next=true
   if(next!==compact){
    compact=next
    extreme=y
