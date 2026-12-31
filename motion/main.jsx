@@ -16,25 +16,14 @@ const textLink=site.phone?site.phone:site.email
 const href=site.phone?tel:'mailto:'+site.email
 document.title=site.name+' | '+site.heading.replaceAll('|',' ')
 const compact=matchMedia('(max-width:760px)')
-const splash=!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches
 const mark=__ALEVADO_MARK__
-// Continue the pre-rendered reveal instead of starting over after the site data arrives.
-const animationStart=document.querySelector('.boot .signature path')?.getAnimations?.()[0]?.startTime
-function Wordmark({intro=false}){
- return <svg className={intro?'signature':'wordmark'} viewBox={mark.viewBox} fill="currentColor"
-  role="img" aria-label={site.name} focusable="false"
-  style={intro&&animationStart!=null?{'--elapsed':(document.timeline.currentTime-animationStart)+'ms'}:undefined}>
+const splash=document.querySelector('.splash .signature')?.closest('.splash')
+if(!splash)document.querySelector('.splash')?.remove()
+function Wordmark(){
+ return <svg className="wordmark" viewBox={mark.viewBox} fill="currentColor"
+  role="img" aria-label={site.name} focusable="false">
   {mark.letters.map((d,i)=><path key={i} d={d}/>)}
  </svg>
-}
-function BrandReveal(){
- if(!splash)return null
- const limited=location.protocol!=='file:'&&(navigator.connection?.saveData||/2g|3g/.test(navigator.connection?.effectiveType))
- return <div className="splash">
- {!limited&&<video muted playsInline preload="none" aria-hidden="true"/>}
- <Wordmark intro/>
- <div className="start-meter"><progress max="3" value="0" aria-label="Preparing the homepage"/><button>Skip intro <ArrowRight/></button></div>
- </div>
 }
 function Photo({i}){
  return <div className="panorama" aria-hidden="true"><img src={poster(modules[i][0].toLowerCase())} alt=""/><div className="wash"/></div>
@@ -65,7 +54,9 @@ function Mark(){
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const state={still:reduced.matches}
 const title=t=>t.split('|').map(line=><span key={line} className="line"><span>{line.startsWith("SAP ")?<><Mark/> {line.slice(4)}</>:line}</span></span>)
-function Logo(){return <a href="#home" className="logo"><Wordmark/></a>}
+function Logo({navigation=false}){
+ return <a href="#home" className="logo" aria-label={site.name}>{navigation&&splash?null:<Wordmark/>}</a>
+}
 function Paths({code}){
  return <div className="actions"><button className="filled" onClick={()=>enquire(false,code)}>{site.course} <ArrowUpRight/></button><button onClick={()=>enquire(true,code)}>{site.project} <ArrowUpRight/></button></div>
 }
@@ -182,7 +173,6 @@ function After(){
 }
 function App(){
  return <>
- <BrandReveal/>
  <Dock {...{Logo,Links,modal,close,state,labels}}/>
  <main><div id="factory">
  <section className="chapter opening" id="home"><div className="strip"><div className="screen">
@@ -209,8 +199,8 @@ function syncMode(){
  }
 }
 function entrances(){
- const lift=(el,delay=0,y=14)=>el.animate([{translate:'0 '+y+'px',opacity:0},{translate:'0 0',opacity:1}],{duration:560,delay,fill:'backwards',id:'arrival',easing:'cubic-bezier(.17,.73,.21,1)'})
- startReveal(q('.splash'),lift)
+ const lift=(el,delay=0,y=14,duration=560)=>el.animate([{translate:'0 '+y+'px',opacity:0},{translate:'0 0',opacity:1}],{duration,delay,fill:'backwards',id:'arrival',easing:'cubic-bezier(.17,.73,.21,1)'})
+ startReveal(splash,lift)
  const surfaces=new IntersectionObserver(entries=>{
   for(const entry of entries)entry.target.classList.toggle('in-view',entry.isIntersecting)
  })

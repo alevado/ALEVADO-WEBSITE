@@ -53,7 +53,7 @@ export function Dock({Logo,Links,modal,close,state,labels}){
  modal('Explore Alevado',<><nav className="mobile"><a href="#home" onClick={close}>{labels.menuHome}</a><Links/><a href="#contact" onClick={close}>{labels.menuContact} <ArrowUpRight/></a></nav>
  <nav className="quick" aria-label="Jump to a module">{modules.map(([code,name])=><a key={code} title={name} href={'#'+code.toLowerCase()} onClick={close}>{code}</a>)}</nav></>)
  }
- return <><header><Logo/><nav aria-label="Main navigation"><Links/></nav>
+ return <><header><Logo navigation/><nav aria-label="Main navigation"><Links/></nav>
  <MagnificationDock enabled={!state.still} items={[
  {id:'menu',label:'Menu',onClick:menu,className:'menu',dialog:true,icon:<Menu/>}
  ]}><a className="contactlink" href="#contact">{labels.menuContact} <ArrowUpRight/></a></MagnificationDock></header><div className="progress"/></>

@@ -1,7 +1,4 @@
 /* Film masters stay at native resolution. The wash carries the text contrast. */
-.splash{background:#030709}
-.splash video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.splash .signature{isolation:isolate}
 #factory .chapter:not(.opening){height:282svh}
 #factory .chapter:last-child{height:238svh}
 #factory .chapter.opening{height:164svh}

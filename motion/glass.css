@@ -54,7 +54,7 @@ footer>a:last-child{width:46px;height:46px}
 #factory .chapter .cinema .footage video{opacity:0;visibility:visible}
 #factory .chapter .cinema.rolling .footage video{opacity:1;transition:opacity .32s ease-out}
 #factory .chapter .cinema:not(.rolling) .footage video{transition:none}
-#factory .chapter .cinema .footage,.splash video,dialog .panorama{
+#factory .chapter .cinema .footage,dialog .panorama{
  mask-image:linear-gradient(180deg,black 0% 60%,transparent 79.5%)
 }
 #factory #pp .cinema .footage{mask-image:linear-gradient(transparent 12%,black 25%,black 63%,transparent 79.5%)}
@@ -289,10 +289,16 @@ h1,h2,h3{font-kerning:normal;font-variant-ligatures:common-ligatures;text-wrap:b
 .finder button:hover,.finder button:focus-visible{color:var(--highlight);background:var(--tint)}
 #motion-toggle{font-size:14px}
 footer>a:last-child{flex:none}
-.splash{pointer-events:auto;background:radial-gradient(ellipse at 58% 38%,var(--mid),var(--base) 80%);color:#f2f4f5}
-.splash.leave{pointer-events:none;animation-duration:.56s}
-.boot{display:grid;place-items:center;height:100svh;background:#14191e}
-@media(prefers-reduced-motion:reduce){.signature path{animation:none}}
+.intro-field{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 52% 44%,#202d38 0%,#101820 54%,#080e15 100%)}
+.intro-field:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 28% 62% at 50% 50%,#83c6fb1a,transparent);animation:light-pass 2.1s cubic-bezier(.2,.58,.3,1) both}
+@keyframes light-pass{from{transform:translateX(-48%);opacity:0}45%{opacity:1}to{transform:translateX(40%);opacity:0}}
+.splash .start-meter{--glow:#c4dfef;opacity:0;transition:opacity .28s ease}
+.splash.ready:not(.landing) .start-meter{opacity:1}
+.splash:not(.ready) .start-meter{visibility:hidden}
+.splash.landing .intro-field{animation:unveil .62s .22s cubic-bezier(.43,0,.2,1) both}
+.splash.landing .start-meter{transition-duration:.17s;pointer-events:none}
+@keyframes unveil{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.splash{display:none}}
 .start-meter{position:absolute;inset:auto 0 max(9svh,48px);display:grid;justify-items:center;gap:18px}
 .start-meter progress{width:min(250px,48vw);height:2px;border:none;appearance:none;background:#ffffff26;color:var(--glow)}
 .start-meter progress::-webkit-progress-bar{background:transparent}

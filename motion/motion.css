@@ -207,19 +207,16 @@ body:has(.opening) .stage.hero-model{height:38%;top:47%}
 .still *{animation:none!important;transition:none!important}
 html:has(.still){scroll-behavior:auto}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-.splash{position:fixed;inset:0;background:#e0e1e3;display:grid;place-items:center;z-index:99;pointer-events:none}
-.splash.leave{animation:curtain .84s cubic-bezier(.73,0,.21,1) both}
-.signature{width:min(80vw,820px,120svh);aspect-ratio:860/124;position:relative;display:block;height:auto;overflow:visible;color:#fff}
-.signature path{animation:letter-rise .68s calc(var(--delay,0ms) - var(--elapsed,0ms)) cubic-bezier(.22,.72,.13,1) both}
-.signature path:nth-of-type(2){--delay:45ms}
-.signature path:nth-of-type(3){--delay:90ms}
-.signature path:nth-of-type(4){--delay:135ms}
-.signature path:nth-of-type(5){--delay:180ms}
-.signature path:nth-of-type(6){--delay:225ms}
-.signature path:nth-of-type(7){--delay:270ms}
-@keyframes letter-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes curtain{0%{clip-path:polygon(0 0,100% 0,100% 100%,0 114%)}100%{clip-path:polygon(0 0,100% 0,100% -14%,0 0)}}
-.splash{grid-template-columns:minmax(0,1fr);overflow:clip}
+.splash{position:fixed;inset:0;z-index:99;display:grid;place-items:center;grid-template-columns:minmax(0,1fr);overflow:clip;isolation:isolate;color:#f5f8fc}
+.flight{position:relative;width:min(80vw,820px,120svh);aspect-ratio:860/124;transform-origin:0 0}
+.signature{display:block;width:100%;height:auto;overflow:visible}
+.signature path{transform-box:fill-box;transform-origin:center;animation:form-letter .83s calc(var(--index)*64ms) cubic-bezier(.19,.82,.24,1) both}
+@keyframes form-letter{
+ 0%{opacity:0;transform:translate(calc((var(--index) - 3)*9px),22px) scale(.88,.72) skewX(-5deg);fill:#83b5d3}
+ 46%{opacity:1;fill:#d5edff}
+ 78%{fill:#fff}
+ 100%{opacity:1;transform:none;fill:currentColor}
+}
 header{inset:16px 0 auto;margin:auto;width:min(92%,1640px);height:clamp(62px,5.1vw,80px);border-radius:60px;background:#e0e1e3fa;padding-inline:2.45vw 1.3vw;box-shadow:0 8px 35px #2516270c,inset 0 1px #fff7;border:1px solid #fff9;transition:height .48s,width .54s,box-shadow .4s,top .42s;overflow:hidden}
 header.docked{width:min(88%,1080px);height:60px;top:11px;box-shadow:0 8px 26px #21162618,inset 0 1px #fff7}
 header .logo{width:clamp(138px,12vw,196px);transition:width .5s}
@@ -257,7 +254,7 @@ header .controls a{transition:padding .4s,font-size .4s}
  .chapter:not(.opening) .intro h2{font-size:clamp(27px,min(9.6vw,4.65svh),44px)}
  .slider{padding-block:30px}
  .intro p{margin:1.35svh 0 1.65svh}
- .signature{width:min(86vw,120svh)}
+ .flight{width:min(86vw,120svh)}
 }
 @media(max-width:760px) and (max-height:730px){
  header,header.docked{height:50px;top:6px}
@@ -288,7 +285,6 @@ header .contactlink,#pause,#rotate,.menu,.caption button{color:white;border-colo
 header .contactlink:hover,#pause:hover,#rotate:hover,.caption button:hover{background:#0070bd}
 header nav a:hover,.directory a:hover,.textbtn:hover{color:#84d2ff}
 .progress{background:#38afff}
-.splash{background:radial-gradient(ellipse at 60% 30%,#0e3352,#020c16 76%)}
 #factory{background:#051426;color:white;--x:0px;--y:0px}
 .chapter{height:221svh}
 .opening{height:148svh}

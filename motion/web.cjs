@@ -11,7 +11,7 @@ module.exports=function web(esbuild){
  const css=esbuild.transformSync(['motion','finish','cinema','glass'].map(n=>data(n+'.css').toString()).join('\n')
   .replaceAll('../looks/','').replaceAll('@font-face{','@font-face{font-display:swap;'),{loader:'css',minify:true}).code
  const js=data('motion.js').toString().replaceAll('../looks/assets/','assets/')
- const html=data('index.html').toString()
+ const html=require('./intro.cjs')
   .replace(/<link rel="stylesheet"[^>]+>\s*/g,'')
   .replace('<script src="site.js"></script>',`<link rel="preload" href="fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">

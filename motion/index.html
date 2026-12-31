@@ -16,5 +16,15 @@
 <script src="site.js"></script>
 <script defer src="motion.js"></script>
 </head>
-<body><div id="app"></div></body>
+<body>
+<div class="splash">
+  <div class="intro-field" aria-hidden="true"></div>
+  <div class="flight"><!-- Alevado wordmark --></div>
+  <div class="start-meter">
+    <progress max="3" value="0" aria-label="Preparing the homepage"></progress>
+    <button type="button">Skip intro <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 12H20M13 5L20 12L13 19"/></svg></button>
+  </div>
+</div>
+<div id="app"></div>
+</body>
 </html>
